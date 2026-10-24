@@ -200,7 +200,10 @@ public final class Job implements Ausgabe {
             boolean weiter;
             try {
                 weiter = b.schritt(this);
-            } catch (Exception | LinkageError e) {
+            } catch (Exception | LinkageError e0) {
+                Throwable e = e0 instanceof java.lang.reflect.InvocationTargetException && e0.getCause() != null
+                    ? e0.getCause()
+                    : e0;
                 fehler[index]++;
                 nichtUnterstuetzt(
                     b.name(),

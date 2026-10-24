@@ -86,16 +86,26 @@ public final class WerkbankBereich implements Bereich {
         } else if (r instanceof ShapelessRecipes) {
             j.feld("typ", "shapeless")
                 .roh("zutaten", eingaenge(((ShapelessRecipes) r).recipeItems.toArray()));
-        } else if (AE_SHAPED != null && AE_SHAPED.isInstance(r)) {
-            j.feld("typ", "shaped")
-                .feld("b", ((Number) aufruf(r, "getWidth")).intValue())
-                .feld("h", ((Number) aufruf(r, "getHeight")).intValue())
-                .feld("aktiv", Boolean.TRUE.equals(aufruf(r, "isEnabled")))
-                .roh("raster", aeEingaenge(((Object[]) aufruf(r, "getInput"))));
-        } else if (AE_SHAPELESS != null && AE_SHAPELESS.isInstance(r)) {
-            j.feld("typ", "shapeless")
-                .feld("aktiv", Boolean.TRUE.equals(aufruf(r, "isEnabled")))
-                .roh("zutaten", aeEingaenge(((List<?>) aufruf(r, "getInput")).toArray()));
+        } else if (AE_SHAPED != null && AE_SHAPED.isInstance(r) || AE_SHAPELESS != null && AE_SHAPELESS.isInstance(r)) {
+            try {
+                if (AE_SHAPED.isInstance(r)) j.feld("typ", "shaped")
+                    .feld("b", ((Number) aufruf(r, "getWidth")).intValue())
+                    .feld("h", ((Number) aufruf(r, "getHeight")).intValue())
+                    .feld("aktiv", Boolean.TRUE.equals(aufruf(r, "isEnabled")))
+                    .roh("raster", aeEingaenge(((Object[]) aufruf(r, "getInput"))));
+                else j.feld("typ", "shapeless")
+                    .feld("aktiv", Boolean.TRUE.equals(aufruf(r, "isEnabled")))
+                    .roh("zutaten", aeEingaenge(((List<?>) aufruf(r, "getInput")).toArray()));
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                // AE2 wirft z. B. MissingIngredientError für abgeschaltete Funktionen: nicht abbildbar, kein Fehler
+                aus.nichtUnterstuetzt(
+                    name(),
+                    klasse + " (" + e.getCause() + ")",
+                    Json.objekt()
+                        .roh("aus", stapel.json(out))
+                        .fertig());
+                return i < rezepte.size();
+            }
         } else {
             aus.nichtUnterstuetzt(
                 name(),
