@@ -28,7 +28,12 @@ public final class Job implements Ausgabe {
     public static final class Grenzen {
 
         public long budgetNanos = 10_000_000L;
+        /** Schritte mit mehr Rechenzeit werden gezählt und protokolliert. */
         public long schrittGrenzeNanos = 50_000_000L;
+        /** Ein einzelner Schritt mit mehr Rechenzeit bricht sofort ab. */
+        public long schrittHartNanos = 1_000_000_000L;
+        /** Mehr lange Schritte als diese brechen ab. */
+        public int maxLangeSchritte = 300;
         public long maxDauerNanos = 30L * 60 * 1_000_000_000L;
         public long maxBytes = 500L * 1024 * 1024;
         /** 0 = alles, sonst höchstens so viele Schritte je Bereich (Probelauf). */
@@ -67,6 +72,7 @@ public final class Job implements Ausgabe {
     private long ticks;
     private long pausenSchlangeVoll;
     private long langsamOhneRechenzeit;
+    private final List<String> langeSchritte = new ArrayList<>();
     private final long[] maxSchrittCpu;
 
     /** Zeitquelle, für Tests austauschbar. */
@@ -121,6 +127,11 @@ public final class Job implements Ausgabe {
 
     public long maxTickNanos() {
         return maxTick;
+    }
+
+    /** Schritte über der weichen Grenze (Rechenzeit), mit Ort und Dauer. */
+    public List<String> langeSchritte() {
+        return langeSchritte;
     }
 
     /** Wie oft ein Tick wegen voller Schlange früher aufgehört hat. */
@@ -201,19 +212,21 @@ public final class Job implements Ausgabe {
             schritte[index]++;
             if (dt > maxSchritt[index]) maxSchritt[index] = dt;
             if (dc > maxSchrittCpu[index]) maxSchrittCpu[index] = dc;
-            if (dc > grenzen.schrittGrenzeNanos) {
-                abbrechen(
-                    "Schritt " + schritte[index]
-                        + " in "
-                        + b.name()
-                        + " zu lang: "
-                        + dc / 1_000_000
-                        + " ms Rechenzeit ("
-                        + dt / 1_000_000
-                        + " ms Wanduhr)");
+            String wo = "Schritt " + schritte[index] + " in " + b.name();
+            if (dc > grenzen.schrittHartNanos) {
+                abbrechen(wo + " zu lang: " + dc / 1_000_000 + " ms Rechenzeit (" + dt / 1_000_000 + " ms Wanduhr)");
                 return;
             }
-            if (dt > grenzen.schrittGrenzeNanos) langsamOhneRechenzeit++;
+            if (dc > grenzen.schrittGrenzeNanos) {
+                langeSchritte.add(wo + ": " + dc / 1_000_000 + " ms");
+                if (langeSchritte.size() > grenzen.maxLangeSchritte) {
+                    abbrechen(
+                        "zu viele lange Schritte (" + langeSchritte.size()
+                            + "), zuletzt "
+                            + langeSchritte.get(langeSchritte.size() - 1));
+                    return;
+                }
+            } else if (dt > grenzen.schrittGrenzeNanos) langsamOhneRechenzeit++;
             if (weiter && grenzen.probeLimit > 0 && schritte[index] >= grenzen.probeLimit) {
                 weiter = false;
                 status[index] = "Probe: nach " + schritte[index] + " Schritten beendet";
@@ -330,6 +343,7 @@ public final class Job implements Ausgabe {
             .feld("maxTickMs", maxTick / 1e6)
             .feld("pausenSchlangeVoll", pausenSchlangeVoll)
             .feld("langsamOhneRechenzeit", langsamOhneRechenzeit)
+            .texte("langeSchritte", langeSchritte)
             .roh("bereiche", Json.liste(liste))
             .zaehler("nichtUnterstuetzt", nichtUnterstuetzt)
             .fertig();

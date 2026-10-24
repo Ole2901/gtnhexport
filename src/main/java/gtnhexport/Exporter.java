@@ -156,6 +156,7 @@ public final class Exporter {
         if (sz == Schreiber.Zustand.LAEUFT) return; // Schreib-Thread räumt noch auf
         aktiv = null;
         letzter = l;
+        for (String lang : l.job.langeSchritte()) GtnhExport.LOG.info("Langer Schritt: {}", lang);
         if (z == Job.Zustand.FERTIG) GtnhExport.LOG.info(
             "Export fertig: {} ({} Zeilen, längster Tick {} ms)",
             l.schreiber.ziel(),

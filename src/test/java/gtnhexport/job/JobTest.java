@@ -132,7 +132,7 @@ class JobTest {
         TestUhr uhr = new TestUhr();
         Schreiber s = schreiber(100);
         Job job = new Job(
-            java.util.Collections.<Bereich>singletonList(new Zaehlbereich("a", "a", 10, uhr, 60_000_000L)),
+            java.util.Collections.<Bereich>singletonList(new Zaehlbereich("a", "a", 10, uhr, 1_200_000_000L)),
             s,
             grenzen(),
             "test",
@@ -142,10 +142,47 @@ class JobTest {
         assertEquals(Job.Zustand.ABGEBROCHEN, job.zustand());
         assertTrue(
             job.grund()
-                .contains("zu lang: 60 ms Rechenzeit"),
+                .contains("zu lang: 1200 ms Rechenzeit"),
             job.grund());
         assertFalse(Files.exists(tmp.resolve(".arbeit")));
         assertFalse(Files.exists(tmp.resolve("fertig")));
+    }
+
+    @Test
+    void einzelneLangeSchritteWerdenGezaehltZuVieleBrechenAb() throws Exception {
+        TestUhr uhr = new TestUhr();
+        Schreiber s = schreiber(100);
+        Job.Grenzen g = grenzen();
+        g.maxLangeSchritte = 3;
+        Job job = new Job(
+            java.util.Collections.<Bereich>singletonList(new Zaehlbereich("a", "a", 3, uhr, 60_000_000L)),
+            s,
+            g,
+            "test",
+            bericht -> bericht,
+            uhr);
+        laufen(job, s, 100);
+        assertEquals(Job.Zustand.FERTIG, job.zustand(), job.grund());
+        assertEquals(
+            3,
+            job.langeSchritte()
+                .size());
+        Schreiber s2 = new Schreiber(tmp.resolve(".arbeit2"), tmp.resolve("fertig2"), 100);
+        s2.starten();
+        Job job2 = new Job(
+            java.util.Collections.<Bereich>singletonList(new Zaehlbereich("a", "a", 10, uhr, 60_000_000L)),
+            s2,
+            g,
+            "test",
+            bericht -> bericht,
+            uhr);
+        laufen(job2, s2, 100);
+        assertEquals(Job.Zustand.ABGEBROCHEN, job2.zustand());
+        assertTrue(
+            job2.grund()
+                .contains("zu viele lange Schritte (4)"),
+            job2.grund());
+        assertFalse(Files.exists(tmp.resolve("fertig2")));
     }
 
     @Test
