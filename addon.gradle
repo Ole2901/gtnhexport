@@ -1,0 +1,27 @@
+test {
+    useJUnitPlatform()
+    testLogging {
+        events "failed"
+        exceptionFormat "full"
+    }
+}
+
+// Der Selbsttest (gtnhexport/dev) läuft nur im Dev-Server und gehört nicht in die Release-Jar.
+// Der Dev-Server nutzt die -dev-Jar, also erst nach reobfJar aus der fertigen Jar entfernen.
+tasks.named("reobfJar") {
+    doLast {
+        File jar = outputs.files.singleFile
+        File tmp = new File(jar.parentFile, jar.name + ".tmp")
+        new java.util.zip.ZipFile(jar).withCloseable { zin ->
+            new java.util.zip.ZipOutputStream(new FileOutputStream(tmp)).withCloseable { zout ->
+                zin.entries().each { e ->
+                    if (e.name.startsWith("gtnhexport/dev/")) return
+                    zout.putNextEntry(new java.util.zip.ZipEntry(e.name))
+                    zin.getInputStream(e).withCloseable { zout << it }
+                    zout.closeEntry()
+                }
+            }
+        }
+        if (!jar.delete() || !tmp.renameTo(jar)) throw new GradleException("Release-Jar konnte nicht ersetzt werden")
+    }
+}

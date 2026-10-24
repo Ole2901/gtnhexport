@@ -1,0 +1,121 @@
+package gtnhexport.gt;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Zugriff auf GregTech per Reflection, damit die Mod ohne GT kompiliert und im Dev-Server ohne GT läuft. Alle Namen
+ * an {@code gregtech-5.09.51.482.jar} per {@code javap} geprüft (Konzept „47 GTNH-MCP“, Geprüfte Grundlagen).
+ */
+public final class GtZugriff {
+
+    final Field rmName;
+    final Method rmRezepte;
+    final Method rmAmperage;
+    final Map<String, Object> maps;
+
+    final Field mInputs, mOutputs, mFluidInputs, mFluidOutputs, mChances, mDuration, mEUt, mSpecialValue, mSpecialItems, mEnabled,
+        mHidden;
+
+    final Object[] metaTileEntities;
+
+    final Field matName, matAnzeige, matId, matBlast, matBlastPflicht, matSchmelz, matListe, matNeben, msMaterial, msMenge;
+    final Method matVerarbeitungEU;
+    final Collection<?> materialien;
+
+    private final Map<Class<?>, Map<String, Object>> cache = new HashMap<>();
+
+    private GtZugriff() throws ReflectiveOperationException {
+        Class<?> rm = Class.forName("gregtech.api.recipe.RecipeMap");
+        rmName = rm.getField("unlocalizedName");
+        rmRezepte = rm.getMethod("getAllRecipes");
+        rmAmperage = rm.getMethod("getAmperage");
+        Map<?, ?> alle = (Map<?, ?>) rm.getField("ALL_RECIPE_MAPS").get(null);
+        maps = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> e : alle.entrySet()) maps.put(String.valueOf(e.getKey()), e.getValue());
+
+        Class<?> r = Class.forName("gregtech.api.util.GTRecipe");
+        mInputs = r.getField("mInputs");
+        mOutputs = r.getField("mOutputs");
+        mFluidInputs = r.getField("mFluidInputs");
+        mFluidOutputs = r.getField("mFluidOutputs");
+        mChances = r.getField("mChances");
+        mDuration = r.getField("mDuration");
+        mEUt = r.getField("mEUt");
+        mSpecialValue = r.getField("mSpecialValue");
+        mSpecialItems = r.getField("mSpecialItems");
+        mEnabled = r.getField("mEnabled");
+        mHidden = r.getField("mHidden");
+
+        metaTileEntities = (Object[]) Class.forName("gregtech.api.GregTechAPI").getField("METATILEENTITIES").get(null);
+
+        Class<?> m = Class.forName("gregtech.api.enums.Materials");
+        matName = m.getField("mName");
+        matAnzeige = m.getField("mDefaultLocalName");
+        matId = m.getField("mMetaItemSubID");
+        matBlast = m.getField("mBlastFurnaceTemp");
+        matBlastPflicht = m.getField("mBlastFurnaceRequired");
+        matSchmelz = m.getField("mMeltingPoint");
+        matListe = m.getField("mMaterialList");
+        matNeben = m.getField("mOreByProducts");
+        matVerarbeitungEU = m.getMethod("getProcessingMaterialTierEU");
+        materialien = new ArrayList<>((Collection<?>) m.getMethod("getAll").invoke(null));
+        Class<?> ms = Class.forName("gregtech.api.objects.MaterialStack");
+        msMaterial = ms.getField("mMaterial");
+        msMenge = ms.getField("mAmount");
+    }
+
+    /** Lädt den Zugriff. Wirft, wenn GT fehlt oder eine Schnittstelle anders heißt als geprüft. */
+    public static GtZugriff laden() throws ReflectiveOperationException {
+        return new GtZugriff();
+    }
+
+    String mapName(Object map) throws IllegalAccessException {
+        return String.valueOf(rmName.get(map));
+    }
+
+    /** Öffentliches Feld einer MetaTileEntity-Klasse, zwischengespeichert; {@code null}, wenn es keins gibt. */
+    Object wert(Object obj, String feld) {
+        Map<String, Object> c = cache.computeIfAbsent(obj.getClass(), k -> new HashMap<>());
+        Object f = c.computeIfAbsent("F" + feld, k -> {
+            try {
+                return obj.getClass().getField(feld);
+            } catch (NoSuchFieldException e) {
+                return Boolean.FALSE;
+            }
+        });
+        if (!(f instanceof Field)) return null;
+        try {
+            return ((Field) f).get(obj);
+        } catch (IllegalAccessException e) {
+            return null;
+        }
+    }
+
+    /** Ruft eine öffentliche Methode ohne Argumente auf; {@code null}, wenn es sie nicht gibt. */
+    Object aufruf(Object obj, String methode) throws ReflectiveOperationException {
+        Map<String, Object> c = cache.computeIfAbsent(obj.getClass(), k -> new HashMap<>());
+        Object m = c.computeIfAbsent("M" + methode, k -> {
+            try {
+                return obj.getClass().getMethod(methode);
+            } catch (NoSuchMethodException e) {
+                return Boolean.FALSE;
+            }
+        });
+        if (!(m instanceof Method)) return null;
+        return ((Method) m).invoke(obj);
+    }
+
+    /** Die RecipeMaps in fester Reihenfolge (nach Name), damit Läufe vergleichbar sind. */
+    public List<String> mapNamen() {
+        List<String> l = new ArrayList<>(maps.keySet());
+        l.sort(String::compareTo);
+        return l;
+    }
+}

@@ -1,0 +1,8 @@
+/*
+ * Abhängigkeiten. GregTech wird nur per Reflection angesprochen (siehe gtnhexport.gt), deshalb keine GT-Abhängigkeit
+ * beim Kompilieren. Im Dev-Server läuft der Export ohne GT, der GT-Teil meldet dann „gregtech nicht geladen“.
+ */
+dependencies {
+    testImplementation('org.junit.jupiter:junit-jupiter:5.10.2')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher:1.10.2')
+}
