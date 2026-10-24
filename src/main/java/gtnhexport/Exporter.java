@@ -78,6 +78,8 @@ public final class Exporter {
     };
 
     private static Lauf aktiv;
+    /** GT-Zugriff des laufenden Exports, um die Sprachdatei zurückzustellen. */
+    private static GtZugriff gtAktiv;
     private static Lauf letzter;
 
     private Exporter() {}
@@ -97,6 +99,16 @@ public final class Exporter {
     /** Startet einen Export. Wirft mit lesbarer Meldung, wenn schon einer läuft. */
     public static Lauf starten(boolean probe, Test test) throws IOException {
         if (aktiv != null) throw new IllegalStateException("Es läuft schon ein Export: " + aktiv.job.status());
+        try {
+            return vorbereiten(probe, test);
+        } catch (IOException | RuntimeException | Error e) {
+            langZurueck();
+            throw e;
+        }
+    }
+
+    private static Lauf vorbereiten(boolean probe, Test test) throws IOException {
+        Files.createDirectories(ordner().toPath());
         Konfig k = GtnhExport.konfig;
         Stapel stapel = new Stapel();
         List<Bereich> bereiche = new ArrayList<>();
@@ -114,6 +126,12 @@ public final class Exporter {
             } catch (ReflectiveOperationException | LinkageError e) {
                 throw new IllegalStateException("GregTech-Schnittstelle nicht wie erwartet: " + e, e);
             }
+            try {
+                gt.langUmleiten(new File(ordner(), ".gt-lang-ersatz.cfg"));
+            } catch (ReflectiveOperationException | LinkageError e) {
+                throw new IllegalStateException("GT-Sprachdatei nicht umgeleitet: " + e, e);
+            }
+            gtAktiv = gt;
             for (String map : gt.mapNamen()) bereiche.add(new GtRezepteBereich(gt, stapel, map));
             bereiche.add(new GtMaschinenBereich(gt, stapel));
             bereiche.add(new GtMaterialienBereich(gt));
@@ -156,6 +174,7 @@ public final class Exporter {
         if (sz == Schreiber.Zustand.LAEUFT) return; // Schreib-Thread räumt noch auf
         aktiv = null;
         letzter = l;
+        langZurueck();
         for (String lang : l.job.langeSchritte()) GtnhExport.LOG.info("Langer Schritt: {}", lang);
         if (z == Job.Zustand.FERTIG) GtnhExport.LOG.info(
             "Export fertig: {} ({} Zeilen, längster Tick {} ms)",
@@ -178,6 +197,24 @@ public final class Exporter {
         }
         aktiv = null;
         letzter = l;
+        langZurueck();
+    }
+
+    /** Stellt GTs Sprachdatei zurück und löscht die Ersatzdatei. */
+    private static void langZurueck() {
+        GtZugriff gt = gtAktiv;
+        gtAktiv = null;
+        if (gt == null) return;
+        try {
+            gt.langZurueck();
+        } catch (RuntimeException e) {
+            GtnhExport.LOG.error("GT-Sprachdatei nicht zurückgestellt", e);
+        }
+        try {
+            Files.deleteIfExists(new File(ordner(), ".gt-lang-ersatz.cfg").toPath());
+        } catch (IOException e) {
+            GtnhExport.LOG.warn("Ersatz-Sprachdatei nicht gelöscht", e);
+        }
     }
 
     /** Löscht Arbeitsordner, die ein Absturz hinterlassen hat. Sie sind nie gültig. */

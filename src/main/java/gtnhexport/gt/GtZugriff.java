@@ -77,6 +77,38 @@ public final class GtZugriff {
         msMenge = ms.getField("mAmount");
     }
 
+    private java.lang.reflect.Field langFeld;
+    private Object langOriginal;
+
+    /**
+     * Leitet GTs Sprachdatei für die Dauer des Exports auf eine kleine Ersatzdatei um. Sonst speichert GT bei jedem
+     * Namen, für den ein Schlüssel fehlt, seine ganze {@code GregTech.lang} neu (2,8 MB, 90–140 ms auf dem
+     * Server-Thread; {@code GTLanguageManager.markFileDirty}, gemessen im Probelauf 2026-10-24). Für en_US liefert GT
+     * dabei denselben Text, weil es abweichende Einträge ohnehin auf den englischen Standard zurücksetzt.
+     */
+    public void langUmleiten(java.io.File ersatz) throws ReflectiveOperationException {
+        Class<?> lm = Class.forName("gregtech.api.util.GTLanguageManager");
+        synchronized (lm) {
+            langFeld = lm.getField("sEnglishFile");
+            langOriginal = langFeld.get(null);
+            if (langOriginal == null) return;
+            langFeld.set(null, new net.minecraftforge.common.config.Configuration(ersatz));
+        }
+    }
+
+    /** Stellt GTs Sprachdatei wieder her. Darf mehrfach aufgerufen werden. */
+    public void langZurueck() {
+        if (langFeld == null || langOriginal == null) return;
+        try {
+            synchronized (langFeld.getDeclaringClass()) {
+                langFeld.set(null, langOriginal);
+            }
+            langOriginal = null;
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("GT-Sprachdatei nicht zurückgestellt", e);
+        }
+    }
+
     /** Lädt den Zugriff. Wirft, wenn GT fehlt oder eine Schnittstelle anders heißt als geprüft. */
     public static GtZugriff laden() throws ReflectiveOperationException {
         return new GtZugriff();

@@ -58,7 +58,7 @@ public final class GtMaschinenBereich implements Bereich {
         try {
             j.feld("metaName", String.valueOf(gt.aufruf(mte, "getMetaName")));
         } catch (ReflectiveOperationException | LinkageError e) {
-            j.feld("metaNameFehler", String.valueOf(e));
+            j.feld("metaNameFehler", ursache(e));
         }
         try {
             Object s = mte.getClass()
@@ -66,7 +66,7 @@ public final class GtMaschinenBereich implements Bereich {
                 .invoke(mte, 1L);
             if (s instanceof ItemStack) j.roh("item", stapel.json((ItemStack) s));
         } catch (ReflectiveOperationException | LinkageError e) {
-            j.feld("itemFehler", String.valueOf(e));
+            j.feld("itemFehler", ursache(e));
         }
         Object tier = gt.wert(mte, "mTier");
         if (tier instanceof Number) j.feld("tier", ((Number) tier).intValue());
@@ -78,15 +78,22 @@ public final class GtMaschinenBereich implements Bereich {
             Object map = gt.aufruf(mte, "getRecipeMap");
             if (map != null) j.feld("map", gt.mapName(map));
         } catch (ReflectiveOperationException | LinkageError e) {
-            j.feld("mapFehler", String.valueOf(e));
+            j.feld("mapFehler", ursache(e));
         }
         try {
             Object d = gt.aufruf(mte, "getDescription");
             if (d instanceof String[]) j.texte("tooltip", Arrays.asList((String[]) d));
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
-            j.feld("tooltipFehler", String.valueOf(e));
+            j.feld("tooltipFehler", ursache(e));
         }
         aus.zeile(datei(), j.fertig());
         return i < alle.length;
+    }
+
+    /** Bei Reflection die eigentliche Ursache statt der InvocationTargetException. */
+    private static String ursache(Throwable e) {
+        Throwable t = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause()
+            : e;
+        return String.valueOf(t);
     }
 }
