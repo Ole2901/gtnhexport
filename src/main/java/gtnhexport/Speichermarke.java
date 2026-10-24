@@ -20,7 +20,8 @@ import gtnhexport.job.Json;
 /**
  * Für die Momentaufnahme des MCP (bestand/basis): führt {@code save-all flush} auf dem Server-Thread aus und schreibt
  * direkt danach, ohne Spiel-Tick dazwischen, die Uhrzeit nach {@code gtnhexport/speichermarke.json}. Jede Weltdatei,
- * die danach geändert wurde, hat eine spätere Änderungszeit; das Skript im Container verwirft dann die Kopie.
+ * die danach geändert wurde, hat eine spätere Änderungszeit; das Skript im Container verwirft dann die Kopie. Nach der
+ * Marke wartet der Server-Thread 25 ms, damit die grobe Zeitstempel-Uhr des Dateisystems nicht stört.
  */
 public final class Speichermarke {
 
@@ -79,6 +80,14 @@ public final class Speichermarke {
                 throw new IOException("save-all meldet Fehler: " + c.getUnformattedText());
         }
         long millis = System.currentTimeMillis();
+        // Linux setzt Datei-Zeitstempel mit grober Uhr (einige ms). Der Server-Thread wartet deshalb einmal kurz:
+        // Jeder spätere Schreibvorgang (Autosave, Logout) bekommt so sicher eine Änderungszeit nach der Marke.
+        try {
+            Thread.sleep(25);
+        } catch (InterruptedException e) {
+            Thread.currentThread()
+                .interrupt();
+        }
         String json = Json.objekt()
             .feld("millis", millis)
             .feld("meldungen", m.meldungen.size())
