@@ -60,6 +60,23 @@ public final class Exporter {
         }
     }
 
+    /** Wanduhr für das Budget, Thread-Rechenzeit für die Grenze je Schritt (ohne GC-Pausen). */
+    private static final Job.Uhr UHR = new Job.Uhr() {
+
+        private final java.lang.management.ThreadMXBean mx = java.lang.management.ManagementFactory.getThreadMXBean();
+        private final boolean cpu = mx.isCurrentThreadCpuTimeSupported() && mx.isThreadCpuTimeEnabled();
+
+        @Override
+        public long nanos() {
+            return System.nanoTime();
+        }
+
+        @Override
+        public long cpuNanos() {
+            return cpu ? mx.getCurrentThreadCpuTime() : System.nanoTime();
+        }
+    };
+
     private static Lauf aktiv;
     private static Lauf letzter;
 
@@ -121,7 +138,7 @@ public final class Exporter {
             k.grenzen(probe),
             modus,
             bericht -> meta(zeit, modus, gtStatusFinal, mods, bericht),
-            System::nanoTime);
+            UHR);
         s.starten();
         aktiv = new Lauf(job, s, probe);
         GtnhExport.LOG.info("Export gestartet ({}), {} Bereiche, Ziel {}", modus, bereiche.size(), ziel);

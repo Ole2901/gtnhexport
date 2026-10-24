@@ -24,10 +24,16 @@ class JobTest {
     static final class TestUhr implements Job.Uhr {
 
         long t;
+        long cpu;
 
         @Override
         public long nanos() {
             return t;
+        }
+
+        @Override
+        public long cpuNanos() {
+            return cpu;
         }
     }
 
@@ -41,6 +47,8 @@ class JobTest {
         int i;
         String grund;
         int wirftJeden;
+        /** Schritt kostet nur Wanduhr, keine Rechenzeit (wie eine GC-Pause). */
+        boolean nurWanduhr;
 
         Zaehlbereich(String datei, String name, int n, TestUhr uhr, long nanosJeSchritt) {
             this.datei = datei;
@@ -69,6 +77,7 @@ class JobTest {
         public boolean schritt(Ausgabe aus) {
             int k = i++;
             uhr.t += nanosJeSchritt;
+            if (!nurWanduhr) uhr.cpu += nanosJeSchritt;
             if (wirftJeden > 0 && k % wirftJeden == 0) throw new IllegalStateException("kaputt " + k);
             aus.zeile(datei, "{\"k\":" + k + "}");
             return i < n;
@@ -137,6 +146,26 @@ class JobTest {
             job.grund());
         assertFalse(Files.exists(tmp.resolve(".arbeit")));
         assertFalse(Files.exists(tmp.resolve("fertig")));
+    }
+
+    @Test
+    void pausenOhneRechenzeitBrechenNichtAb() throws Exception {
+        TestUhr uhr = new TestUhr();
+        Schreiber s = schreiber(100);
+        Zaehlbereich b = new Zaehlbereich("a", "a", 5, uhr, 60_000_000L);
+        b.nurWanduhr = true;
+        Job job = new Job(
+            java.util.Collections.<Bereich>singletonList(b),
+            s,
+            grenzen(),
+            "test",
+            bericht -> bericht,
+            uhr);
+        laufen(job, s, 100);
+        assertEquals(Job.Zustand.FERTIG, job.zustand(), job.grund());
+        assertTrue(
+            new String(Files.readAllBytes(tmp.resolve("fertig/meta.json")), StandardCharsets.UTF_8)
+                .contains("\"langsamOhneRechenzeit\":5"));
     }
 
     @Test
