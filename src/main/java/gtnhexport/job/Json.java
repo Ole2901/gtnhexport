@@ -58,7 +58,8 @@ public final class Json {
         for (String w : werte) {
             if (!e) sb.append(',');
             e = false;
-            text(sb, w);
+            if (w == null) sb.append("null");
+            else text(sb, w);
         }
         sb.append(']');
         return this;

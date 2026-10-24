@@ -150,4 +150,14 @@ class SchreiberTest {
                 .roh("r", Json.liste(java.util.Arrays.asList("1", null)))
                 .fertig());
     }
+
+    @Test
+    void textlisteMitLeeremEintragBleibtGueltig() {
+        assertEquals(
+            "{\"t\":[\"a\",null,\"b\"],\"x\":1}",
+            Json.objekt()
+                .texte("t", java.util.Arrays.asList("a", null, "b"))
+                .feld("x", 1)
+                .fertig());
+    }
 }
