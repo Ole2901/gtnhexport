@@ -325,10 +325,12 @@ public final class Schreiber implements Runnable {
         } catch (NoSuchAlgorithmException e) {
             throw new IOException(e);
         }
+        if (abbruch) throw new IOException("abgebrochen vor fertig.json");
         Files.write(
             arbeit.resolve("fertig.json"),
             sb.toString()
                 .getBytes(StandardCharsets.UTF_8));
+        if (abbruch) throw new IOException("abgebrochen vor dem Umbenennen");
         Files.move(arbeit, ziel, StandardCopyOption.ATOMIC_MOVE);
     }
 
