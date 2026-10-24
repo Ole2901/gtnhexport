@@ -142,7 +142,7 @@ class JobTest {
         assertEquals(Job.Zustand.ABGEBROCHEN, job.zustand());
         assertTrue(
             job.grund()
-                .contains("Schritt zu lang"),
+                .contains("zu lang: 60 ms Rechenzeit"),
             job.grund());
         assertFalse(Files.exists(tmp.resolve(".arbeit")));
         assertFalse(Files.exists(tmp.resolve("fertig")));
