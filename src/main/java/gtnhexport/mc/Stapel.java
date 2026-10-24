@@ -21,9 +21,6 @@ import gtnhexport.job.Json;
  */
 public final class Stapel {
 
-    /** Höchstens so viele Items einer Liste ohne Ore-Name werden ausgeschrieben. */
-    private static final int MAX_LISTE = 8;
-
     private final Map<String, String> namen = new HashMap<>();
     private final Map<String, Object[]> katalog = new LinkedHashMap<>();
     private final Map<Object, String> oreListen = new IdentityHashMap<>();
@@ -69,7 +66,6 @@ public final class Stapel {
             }
             List<String> teile = new ArrayList<>();
             for (Object x : (List<?>) o) {
-                if (teile.size() >= MAX_LISTE) break;
                 teile.add(x instanceof ItemStack ? json((ItemStack) x) : Json.text(String.valueOf(x)));
             }
             return Json.objekt()

@@ -7,7 +7,7 @@ import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.util.ChatComponentText;
 
-/** {@code /gtnhexport start [probe] | status | abbrechen}, nur Konsole oder OP. */
+/** {@code /gtnhexport start [probe] | status | abbrechen | speichermarke}, nur Konsole oder OP. */
 public final class BefehlExport extends CommandBase {
 
     @Override
@@ -17,7 +17,7 @@ public final class BefehlExport extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/gtnhexport start [probe] | status | abbrechen";
+        return "/gtnhexport start [probe] | status | abbrechen | speichermarke";
     }
 
     @Override
@@ -37,6 +37,15 @@ public final class BefehlExport extends CommandBase {
                 } catch (Exception e) {
                     melde(sender, "Nicht gestartet: " + e.getMessage());
                     GtnhExport.LOG.warn("Export nicht gestartet", e);
+                }
+                break;
+            }
+            case "speichermarke": {
+                try {
+                    melde(sender, "Speichermarke: " + Speichermarke.setzen());
+                } catch (Exception e) {
+                    melde(sender, "Speichermarke fehlgeschlagen: " + e.getMessage());
+                    GtnhExport.LOG.warn("Speichermarke fehlgeschlagen", e);
                 }
                 break;
             }
@@ -60,7 +69,8 @@ public final class BefehlExport extends CommandBase {
     @Override
     @SuppressWarnings("rawtypes")
     public List addTabCompletionOptions(ICommandSender sender, String[] args) {
-        if (args.length == 1) return getListOfStringsMatchingLastWord(args, "start", "status", "abbrechen");
+        if (args.length == 1)
+            return getListOfStringsMatchingLastWord(args, "start", "status", "abbrechen", "speichermarke");
         if (args.length == 2 && "start".equals(args[0])) return Arrays.asList("probe");
         return null;
     }
