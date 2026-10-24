@@ -145,6 +145,11 @@ public final class Job implements Ausgabe {
             Schreiber.Zustand s = schreiber.zustand();
             if (s == Schreiber.Zustand.FERTIG) zustand = Zustand.FERTIG;
             else if (s == Schreiber.Zustand.FEHLER) beenden(Zustand.FEHLER, "Schreibfehler: " + schreiber.fehler());
+            else if (uhr.nanos() - start > grenzen.maxDauerNanos) {
+                // auch der Abschluss ist begrenzt: hängt der Schreib-Thread, wird er abgebrochen
+                schreiber.abbrechen();
+                beenden(Zustand.FEHLER, "Abschluss dauert zu lange, Schreib-Thread abgebrochen");
+            }
             return;
         }
         if (zustand != Zustand.LAEUFT) return;

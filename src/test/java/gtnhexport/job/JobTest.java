@@ -186,6 +186,42 @@ class JobTest {
     }
 
     @Test
+    void haengenderAbschlussWirdBegrenzt() throws Exception {
+        TestUhr uhr = new TestUhr();
+        Schreiber s = schreiber(100);
+        Job.Grenzen g = grenzen();
+        g.maxDauerNanos = 50_000_000L;
+        java.util.concurrent.CountDownLatch halt = new java.util.concurrent.CountDownLatch(1);
+        Job job = new Job(
+            java.util.Collections.<Bereich>singletonList(new Zaehlbereich("a", "a", 2, uhr, 1_000L)),
+            s,
+            g,
+            "test",
+            bericht -> {
+                try {
+                    halt.await(); // Meta-Erzeugung im Schreib-Thread hängt
+                } catch (InterruptedException e) {
+                    Thread.currentThread()
+                        .interrupt();
+                }
+                return "{}";
+            },
+            uhr);
+        for (int i = 0; i < 20 && job.zustand() != Job.Zustand.SCHREIBT_AB; i++) job.tick();
+        assertEquals(Job.Zustand.SCHREIBT_AB, job.zustand());
+        uhr.t += 100_000_000L;
+        job.tick();
+        assertEquals(Job.Zustand.FEHLER, job.zustand());
+        assertTrue(
+            job.grund()
+                .contains("Abschluss dauert zu lange"),
+            job.grund());
+        halt.countDown();
+        s.warten(10_000);
+        assertFalse(Files.exists(tmp.resolve("fertig")), "abgebrochener Abschluss darf keinen Export hinterlassen");
+    }
+
+    @Test
     void pausenOhneRechenzeitBrechenNichtAb() throws Exception {
         TestUhr uhr = new TestUhr();
         Schreiber s = schreiber(100);

@@ -23,6 +23,10 @@ import gtnhexport.job.Json;
  */
 public final class WerkbankBereich implements Bereich {
 
+    /** AE2 (rv3): eigene Rezeptklassen, per Reflection, damit die Mod ohne AE2 läuft. {@code null}, wenn AE2 fehlt. */
+    private static final Class<?> AE_SHAPED = klasse("appeng.recipes.game.ShapedRecipe");
+    private static final Class<?> AE_SHAPELESS = klasse("appeng.recipes.game.ShapelessRecipe");
+
     private static final Field ORE_BREITE = feld("width");
     private static final Field ORE_HOEHE = feld("height");
 
@@ -82,6 +86,16 @@ public final class WerkbankBereich implements Bereich {
         } else if (r instanceof ShapelessRecipes) {
             j.feld("typ", "shapeless")
                 .roh("zutaten", eingaenge(((ShapelessRecipes) r).recipeItems.toArray()));
+        } else if (AE_SHAPED != null && AE_SHAPED.isInstance(r)) {
+            j.feld("typ", "shaped")
+                .feld("b", ((Number) aufruf(r, "getWidth")).intValue())
+                .feld("h", ((Number) aufruf(r, "getHeight")).intValue())
+                .feld("aktiv", Boolean.TRUE.equals(aufruf(r, "isEnabled")))
+                .roh("raster", aeEingaenge(((Object[]) aufruf(r, "getInput"))));
+        } else if (AE_SHAPELESS != null && AE_SHAPELESS.isInstance(r)) {
+            j.feld("typ", "shapeless")
+                .feld("aktiv", Boolean.TRUE.equals(aufruf(r, "isEnabled")))
+                .roh("zutaten", aeEingaenge(((List<?>) aufruf(r, "getInput")).toArray()));
         } else {
             aus.nichtUnterstuetzt(
                 name(),
@@ -100,6 +114,68 @@ public final class WerkbankBereich implements Bereich {
         List<String> l = new ArrayList<>(ein.length);
         for (Object o : ein) l.add(stapel.eingang(o));
         return Json.liste(l);
+    }
+
+    /** Eingänge eines AE2-Rezepts: ItemStack, ItemStack[], Ore-Liste oder AE2-IIngredient. */
+    private String aeEingaenge(Object[] ein) throws Exception {
+        List<String> l = new ArrayList<>(ein.length);
+        for (Object o : ein) l.add(aeTeil(o));
+        return Json.liste(l);
+    }
+
+    private String aeTeil(Object o) throws Exception {
+        if (o == null || o instanceof ItemStack || o instanceof List) return stapel.eingang(o);
+        if (o instanceof ItemStack[]) return alternativen((ItemStack[]) o);
+        java.lang.reflect.Method set = methode(o.getClass(), "getItemStackSet");
+        if (set == null) return Json.objekt()
+            .feld(
+                "unbekannt",
+                o.getClass()
+                    .getName())
+            .fertig();
+        if (Boolean.TRUE.equals(aufruf(o, "isAir"))) return "null";
+        if ("oredictionary".equals(aufruf(o, "getNameSpace"))) return Json.objekt()
+            .feld("ore", String.valueOf(aufruf(o, "getItemName")))
+            .fertig();
+        return alternativen((ItemStack[]) set.invoke(o));
+    }
+
+    private String alternativen(ItemStack[] s) {
+        if (s == null || s.length == 0) return "null";
+        if (s.length == 1) return stapel.json(s[0]);
+        return stapel.eingang(java.util.Arrays.asList(s));
+    }
+
+    private static final java.util.Map<String, java.lang.reflect.Method> METHODEN = new java.util.HashMap<>();
+
+    private static java.lang.reflect.Method methode(Class<?> k, String name) {
+        String schl = k.getName() + "#" + name;
+        if (METHODEN.containsKey(schl)) return METHODEN.get(schl);
+        java.lang.reflect.Method m;
+        try {
+            m = k.getMethod(name);
+        } catch (NoSuchMethodException e) {
+            m = null;
+        }
+        METHODEN.put(schl, m);
+        return m;
+    }
+
+    private static Object aufruf(Object o, String name) throws Exception {
+        java.lang.reflect.Method m = methode(o.getClass(), name);
+        if (m == null) throw new NoSuchMethodException(
+            o.getClass()
+                .getName() + "."
+                + name);
+        return m.invoke(o);
+    }
+
+    private static Class<?> klasse(String name) {
+        try {
+            return Class.forName(name);
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null;
+        }
     }
 
     private static Field feld(String name) {

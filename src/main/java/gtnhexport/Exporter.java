@@ -52,6 +52,7 @@ public final class Exporter {
         public final Schreiber schreiber;
         public final boolean probe;
         boolean gemeldet;
+        long endeNanos;
 
         Lauf(Job job, Schreiber schreiber, boolean probe) {
             this.job = job;
@@ -169,12 +170,20 @@ public final class Exporter {
         if (l == null) return;
         l.job.tick();
         Job.Zustand z = l.job.zustand();
-        if (z == Job.Zustand.LAEUFT || z == Job.Zustand.SCHREIBT_AB) return;
+        if (z == Job.Zustand.LAEUFT) return;
+        // Ab hier fragt der Export keinen Spielzustand mehr ab: GTs Sprachdatei sofort zurückstellen, nicht erst,
+        // wenn der Schreib-Thread fertig ist (der könnte hängen)
+        langZurueck();
+        if (z == Job.Zustand.SCHREIBT_AB) return;
         Schreiber.Zustand sz = l.schreiber.zustand();
-        if (sz == Schreiber.Zustand.LAEUFT) return; // Schreib-Thread räumt noch auf
+        if (sz == Schreiber.Zustand.LAEUFT) {
+            // Schreib-Thread räumt noch auf; nach 60 s gilt der Lauf trotzdem als beendet, damit neue Exporte gehen
+            if (l.endeNanos == 0) l.endeNanos = System.nanoTime();
+            if (System.nanoTime() - l.endeNanos < 60_000_000_000L) return;
+            GtnhExport.LOG.warn("Schreib-Thread hängt nach Ende des Exports, wird zurückgelassen");
+        }
         aktiv = null;
         letzter = l;
-        langZurueck();
         for (String lang : l.job.langeSchritte()) GtnhExport.LOG.info("Langer Schritt: {}", lang);
         if (z == Job.Zustand.FERTIG) GtnhExport.LOG.info(
             "Export fertig: {} ({} Zeilen, längster Tick {} ms)",
@@ -256,6 +265,8 @@ public final class Exporter {
             .feld("gregtech", gtStatus)
             .roh("mods", mods)
             .feld("modsHash", sha(mods.getBytes(StandardCharsets.UTF_8)))
+            .roh("modDateien", dateiListe(new File("mods")))
+            .roh("configDateien", dateiHashes(new File("config")))
             .feld("configHash", ordnerHash(new File("config")))
             .feld("scriptsHash", ordnerHash(new File("scripts")));
         File rates = new File("config/gtnhrates.cfg");
@@ -268,6 +279,51 @@ public final class Exporter {
         }
         return j.roh("bericht", bericht)
             .fertig();
+    }
+
+    /** Name und Größe aller Dateien eines Ordners (ohne Unterordner), nach Name sortiert, als JSON-Liste. */
+    static String dateiListe(File ordner) {
+        File[] dateien = ordner.listFiles(File::isFile);
+        if (dateien == null) return "[]";
+        java.util.Arrays.sort(dateien, java.util.Comparator.comparing(File::getName));
+        List<String> l = new ArrayList<>();
+        for (File f : dateien) l.add(
+            Json.objekt()
+                .feld("name", f.getName())
+                .feld("bytes", f.length())
+                .fertig());
+        return Json.liste(l);
+    }
+
+    /** SHA-256 je Datei eines Ordners (relativer Pfad → Hash), damit sich Änderungen einzeln zeigen lassen. */
+    static String dateiHashes(File ordner) {
+        if (!ordner.isDirectory()) return "{}";
+        StringBuilder sb = new StringBuilder("{");
+        try {
+            Path wurzel = ordner.toPath();
+            List<Path> dateien;
+            try (Stream<Path> s = Files.walk(wurzel)) {
+                dateien = s.filter(Files::isRegularFile)
+                    .sorted()
+                    .collect(Collectors.toList());
+            }
+            boolean erstes = true;
+            for (Path p : dateien) {
+                if (!erstes) sb.append(',');
+                erstes = false;
+                sb.append(
+                    Json.text(
+                        wurzel.relativize(p)
+                            .toString()
+                            .replace('\\', '/')))
+                    .append(':')
+                    .append(Json.text(sha(Files.readAllBytes(p))));
+            }
+        } catch (IOException e) {
+            return "{\"fehler\":" + Json.text(String.valueOf(e)) + "}";
+        }
+        return sb.append('}')
+            .toString();
     }
 
     /**
