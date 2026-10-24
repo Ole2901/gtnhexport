@@ -33,13 +33,19 @@ public final class OreDictBereich implements Bereich {
 
     @Override
     public boolean schritt(Ausgabe aus) {
-        if (namen == null) namen = OreDictionary.getOreNames().clone();
+        if (namen == null) namen = OreDictionary.getOreNames()
+            .clone();
         if (i >= namen.length) return false;
         String name = namen[i++];
         if (name == null) return i < namen.length;
         List<String> items = new ArrayList<>();
         for (ItemStack s : OreDictionary.getOres(name)) items.add(stapel.json(s));
-        aus.zeile(datei(), Json.objekt().feld("name", name).roh("items", Json.liste(items)).fertig());
+        aus.zeile(
+            datei(),
+            Json.objekt()
+                .feld("name", name)
+                .roh("items", Json.liste(items))
+                .fertig());
         return i < namen.length;
     }
 }

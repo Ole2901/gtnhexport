@@ -49,14 +49,21 @@ public final class GtMaschinenBereich implements Bereich {
         if (alle[i] == null) return true;
         int mid = i++;
         Object mte = alle[mid];
-        Json j = Json.objekt().feld("mid", mid).feld("klasse", mte.getClass().getName());
+        Json j = Json.objekt()
+            .feld("mid", mid)
+            .feld(
+                "klasse",
+                mte.getClass()
+                    .getName());
         try {
             j.feld("metaName", String.valueOf(gt.aufruf(mte, "getMetaName")));
         } catch (ReflectiveOperationException | LinkageError e) {
             j.feld("metaNameFehler", String.valueOf(e));
         }
         try {
-            Object s = mte.getClass().getMethod("getStackForm", long.class).invoke(mte, 1L);
+            Object s = mte.getClass()
+                .getMethod("getStackForm", long.class)
+                .invoke(mte, 1L);
             if (s instanceof ItemStack) j.roh("item", stapel.json((ItemStack) s));
         } catch (ReflectiveOperationException | LinkageError e) {
             j.feld("itemFehler", String.valueOf(e));

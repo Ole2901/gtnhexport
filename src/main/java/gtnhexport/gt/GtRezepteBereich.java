@@ -59,17 +59,30 @@ public final class GtRezepteBereich implements Bereich {
             for (int k = 0; k < aus2.length; k++) {
                 String s = stapel.json(aus2[k]);
                 int ch = chancen != null && k < chancen.length ? chancen[k] : 10000;
-                ausgaben.add(ch == 10000 || "null".equals(s) ? s : s.substring(0, s.length() - 1) + ",\"chance\":" + ch + "}");
+                ausgaben.add(
+                    ch == 10000 || "null".equals(s) ? s : s.substring(0, s.length() - 1) + ",\"chance\":" + ch + "}");
             }
         }
-        Json j = Json.objekt().feld("map", mapName).feld("amp", amperage).roh("ein", stapel.liste((ItemStack[]) gt.mInputs.get(r)))
-            .roh("aus", Json.liste(ausgaben)).roh("fein", stapel.fluide((FluidStack[]) gt.mFluidInputs.get(r)))
-            .roh("faus", stapel.fluide((FluidStack[]) gt.mFluidOutputs.get(r))).feld("eut", gt.mEUt.getInt(r)).feld("dauer", gt.mDuration.getInt(r))
-            .feld("special", gt.mSpecialValue.getInt(r)).feld("aktiv", gt.mEnabled.getBoolean(r)).feld("versteckt", gt.mHidden.getBoolean(r));
+        Json j = Json.objekt()
+            .feld("map", mapName)
+            .feld("amp", amperage)
+            .roh("ein", stapel.liste((ItemStack[]) gt.mInputs.get(r)))
+            .roh("aus", Json.liste(ausgaben))
+            .roh("fein", stapel.fluide((FluidStack[]) gt.mFluidInputs.get(r)))
+            .roh("faus", stapel.fluide((FluidStack[]) gt.mFluidOutputs.get(r)))
+            .feld("eut", gt.mEUt.getInt(r))
+            .feld("dauer", gt.mDuration.getInt(r))
+            .feld("special", gt.mSpecialValue.getInt(r))
+            .feld("aktiv", gt.mEnabled.getBoolean(r))
+            .feld("versteckt", gt.mHidden.getBoolean(r));
         Object si = gt.mSpecialItems.get(r);
-        if (si instanceof ItemStack) j.roh("specialItems", Json.liste(java.util.Collections.singletonList(stapel.json((ItemStack) si))));
+        if (si instanceof ItemStack)
+            j.roh("specialItems", Json.liste(java.util.Collections.singletonList(stapel.json((ItemStack) si))));
         else if (si instanceof ItemStack[]) j.roh("specialItems", stapel.liste((ItemStack[]) si));
-        else if (si != null) j.feld("specialItemsKlasse", si.getClass().getName());
+        else if (si != null) j.feld(
+            "specialItemsKlasse",
+            si.getClass()
+                .getName());
         aus.zeile(datei(), j.fertig());
         return i < rezepte.length;
     }

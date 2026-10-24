@@ -50,7 +50,8 @@ public final class BefehlExport extends CommandBase {
             default: {
                 Exporter.Lauf l = Exporter.aktiv();
                 if (l != null) melde(sender, "Läuft: " + l.job.status());
-                else if (Exporter.letzter() != null) melde(sender, "Kein Export aktiv. Letzter: " + Exporter.letzter().job.status());
+                else if (Exporter.letzter() != null)
+                    melde(sender, "Kein Export aktiv. Letzter: " + Exporter.letzter().job.status());
                 else melde(sender, "Kein Export aktiv.");
             }
         }

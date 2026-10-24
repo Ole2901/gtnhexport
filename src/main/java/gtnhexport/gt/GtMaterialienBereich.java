@@ -38,17 +38,29 @@ public final class GtMaterialienBereich implements Bereich {
         if (liste instanceof List) {
             for (Object ms : (List<?>) liste) {
                 Object mat = gt.msMaterial.get(ms);
-                zus.add(Json.objekt().feld("mat", mat == null ? null : String.valueOf(gt.matName.get(mat))).feld("n", gt.msMenge.getLong(ms)).fertig());
+                zus.add(
+                    Json.objekt()
+                        .feld("mat", mat == null ? null : String.valueOf(gt.matName.get(mat)))
+                        .feld("n", gt.msMenge.getLong(ms))
+                        .fertig());
             }
         }
         List<String> neben = new ArrayList<>();
         Object nl = gt.matNeben.get(m);
         if (nl instanceof List) for (Object x : (List<?>) nl) neben.add(String.valueOf(gt.matName.get(x)));
-        aus.zeile(datei(), Json.objekt().feld("name", String.valueOf(gt.matName.get(m))).feld("anzeige", String.valueOf(gt.matAnzeige.get(m)))
-            .feld("id", gt.matId.getInt(m)).feld("blastTemp", ((Number) gt.matBlast.get(m)).intValue())
-            .feld("blastPflicht", gt.matBlastPflicht.getBoolean(m)).feld("schmelzpunkt", gt.matSchmelz.getInt(m))
-            .feld("verarbeitungEU", ((Number) gt.matVerarbeitungEU.invoke(m)).intValue()).roh("zusammensetzung", Json.liste(zus))
-            .texte("nebenprodukte", neben).fertig());
+        aus.zeile(
+            datei(),
+            Json.objekt()
+                .feld("name", String.valueOf(gt.matName.get(m)))
+                .feld("anzeige", String.valueOf(gt.matAnzeige.get(m)))
+                .feld("id", gt.matId.getInt(m))
+                .feld("blastTemp", ((Number) gt.matBlast.get(m)).intValue())
+                .feld("blastPflicht", gt.matBlastPflicht.getBoolean(m))
+                .feld("schmelzpunkt", gt.matSchmelz.getInt(m))
+                .feld("verarbeitungEU", ((Number) gt.matVerarbeitungEU.invoke(m)).intValue())
+                .roh("zusammensetzung", Json.liste(zus))
+                .texte("nebenprodukte", neben)
+                .fertig());
         return i < alle.length;
     }
 }

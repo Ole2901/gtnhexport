@@ -20,12 +20,13 @@ public final class GtZugriff {
     final Method rmAmperage;
     final Map<String, Object> maps;
 
-    final Field mInputs, mOutputs, mFluidInputs, mFluidOutputs, mChances, mDuration, mEUt, mSpecialValue, mSpecialItems, mEnabled,
-        mHidden;
+    final Field mInputs, mOutputs, mFluidInputs, mFluidOutputs, mChances, mDuration, mEUt, mSpecialValue, mSpecialItems,
+        mEnabled, mHidden;
 
     final Object[] metaTileEntities;
 
-    final Field matName, matAnzeige, matId, matBlast, matBlastPflicht, matSchmelz, matListe, matNeben, msMaterial, msMenge;
+    final Field matName, matAnzeige, matId, matBlast, matBlastPflicht, matSchmelz, matListe, matNeben, msMaterial,
+        msMenge;
     final Method matVerarbeitungEU;
     final Collection<?> materialien;
 
@@ -36,7 +37,8 @@ public final class GtZugriff {
         rmName = rm.getField("unlocalizedName");
         rmRezepte = rm.getMethod("getAllRecipes");
         rmAmperage = rm.getMethod("getAmperage");
-        Map<?, ?> alle = (Map<?, ?>) rm.getField("ALL_RECIPE_MAPS").get(null);
+        Map<?, ?> alle = (Map<?, ?>) rm.getField("ALL_RECIPE_MAPS")
+            .get(null);
         maps = new LinkedHashMap<>();
         for (Map.Entry<?, ?> e : alle.entrySet()) maps.put(String.valueOf(e.getKey()), e.getValue());
 
@@ -53,7 +55,9 @@ public final class GtZugriff {
         mEnabled = r.getField("mEnabled");
         mHidden = r.getField("mHidden");
 
-        metaTileEntities = (Object[]) Class.forName("gregtech.api.GregTechAPI").getField("METATILEENTITIES").get(null);
+        metaTileEntities = (Object[]) Class.forName("gregtech.api.GregTechAPI")
+            .getField("METATILEENTITIES")
+            .get(null);
 
         Class<?> m = Class.forName("gregtech.api.enums.Materials");
         matName = m.getField("mName");
@@ -65,7 +69,9 @@ public final class GtZugriff {
         matListe = m.getField("mMaterialList");
         matNeben = m.getField("mOreByProducts");
         matVerarbeitungEU = m.getMethod("getProcessingMaterialTierEU");
-        materialien = new ArrayList<>((Collection<?>) m.getMethod("getAll").invoke(null));
+        materialien = new ArrayList<>(
+            (Collection<?>) m.getMethod("getAll")
+                .invoke(null));
         Class<?> ms = Class.forName("gregtech.api.objects.MaterialStack");
         msMaterial = ms.getField("mMaterial");
         msMenge = ms.getField("mAmount");
@@ -85,7 +91,8 @@ public final class GtZugriff {
         Map<String, Object> c = cache.computeIfAbsent(obj.getClass(), k -> new HashMap<>());
         Object f = c.computeIfAbsent("F" + feld, k -> {
             try {
-                return obj.getClass().getField(feld);
+                return obj.getClass()
+                    .getField(feld);
             } catch (NoSuchFieldException e) {
                 return Boolean.FALSE;
             }
@@ -103,7 +110,8 @@ public final class GtZugriff {
         Map<String, Object> c = cache.computeIfAbsent(obj.getClass(), k -> new HashMap<>());
         Object m = c.computeIfAbsent("M" + methode, k -> {
             try {
-                return obj.getClass().getMethod(methode);
+                return obj.getClass()
+                    .getMethod(methode);
             } catch (NoSuchMethodException e) {
                 return Boolean.FALSE;
             }

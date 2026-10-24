@@ -47,24 +47,48 @@ public final class WerkbankBereich implements Bereich {
     @Override
     @SuppressWarnings("unchecked")
     public boolean schritt(Ausgabe aus) throws Exception {
-        if (rezepte == null) rezepte = new ArrayList<>((List<IRecipe>) CraftingManager.getInstance().getRecipeList());
+        if (rezepte == null) rezepte = new ArrayList<>(
+            (List<IRecipe>) CraftingManager.getInstance()
+                .getRecipeList());
         if (i >= rezepte.size()) return false;
         IRecipe r = rezepte.get(i++);
         ItemStack out = r.getRecipeOutput();
-        String klasse = r.getClass().getName();
-        Json j = Json.objekt().feld("klasse", r.getClass().getSimpleName());
+        String klasse = r.getClass()
+            .getName();
+        Json j = Json.objekt()
+            .feld(
+                "klasse",
+                r.getClass()
+                    .getSimpleName());
         if (r instanceof ShapedOreRecipe) {
             Object[] ein = ((ShapedOreRecipe) r).getInput();
-            j.feld("typ", "shaped").feld("b", ORE_BREITE.getInt(r)).feld("h", ORE_HOEHE.getInt(r)).roh("raster", eingaenge(ein));
+            j.feld("typ", "shaped")
+                .feld("b", ORE_BREITE.getInt(r))
+                .feld("h", ORE_HOEHE.getInt(r))
+                .roh("raster", eingaenge(ein));
         } else if (r instanceof ShapelessOreRecipe) {
-            j.feld("typ", "shapeless").roh("zutaten", eingaenge(((ShapelessOreRecipe) r).getInput().toArray()));
+            j.feld("typ", "shapeless")
+                .roh(
+                    "zutaten",
+                    eingaenge(
+                        ((ShapelessOreRecipe) r).getInput()
+                            .toArray()));
         } else if (r instanceof ShapedRecipes) {
             ShapedRecipes s = (ShapedRecipes) r;
-            j.feld("typ", "shaped").feld("b", s.recipeWidth).feld("h", s.recipeHeight).roh("raster", eingaenge(s.recipeItems));
+            j.feld("typ", "shaped")
+                .feld("b", s.recipeWidth)
+                .feld("h", s.recipeHeight)
+                .roh("raster", eingaenge(s.recipeItems));
         } else if (r instanceof ShapelessRecipes) {
-            j.feld("typ", "shapeless").roh("zutaten", eingaenge(((ShapelessRecipes) r).recipeItems.toArray()));
+            j.feld("typ", "shapeless")
+                .roh("zutaten", eingaenge(((ShapelessRecipes) r).recipeItems.toArray()));
         } else {
-            aus.nichtUnterstuetzt(name(), klasse, Json.objekt().roh("aus", stapel.json(out)).fertig());
+            aus.nichtUnterstuetzt(
+                name(),
+                klasse,
+                Json.objekt()
+                    .roh("aus", stapel.json(out))
+                    .fertig());
             return i < rezepte.size();
         }
         j.roh("aus", stapel.json(out));

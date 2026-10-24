@@ -85,7 +85,8 @@ public final class Json {
             if (!e) sb.append(',');
             e = false;
             text(sb, x.getKey());
-            sb.append(':').append(x.getValue());
+            sb.append(':')
+                .append(x.getValue());
         }
         sb.append('}');
         return this;
@@ -109,7 +110,8 @@ public final class Json {
             e = false;
             sb.append(w == null ? "null" : w);
         }
-        return sb.append(']').toString();
+        return sb.append(']')
+            .toString();
     }
 
     public static String text(String s) {

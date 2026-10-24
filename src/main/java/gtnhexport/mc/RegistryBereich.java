@@ -36,8 +36,18 @@ public final class RegistryBereich implements Bereich {
         }
         if (i >= items.size()) return false;
         Item it = items.get(i++);
-        aus.zeile(datei(), Json.objekt().feld("id", Item.itemRegistry.getNameForObject(it)).feld("num", Item.getIdFromItem(it))
-            .feld("klasse", it.getClass().getName()).feld("subtypes", it.getHasSubtypes()).feld("maxStack", it.getItemStackLimit()).fertig());
+        aus.zeile(
+            datei(),
+            Json.objekt()
+                .feld("id", Item.itemRegistry.getNameForObject(it))
+                .feld("num", Item.getIdFromItem(it))
+                .feld(
+                    "klasse",
+                    it.getClass()
+                        .getName())
+                .feld("subtypes", it.getHasSubtypes())
+                .feld("maxStack", it.getItemStackLimit())
+                .fertig());
         return i < items.size();
     }
 }

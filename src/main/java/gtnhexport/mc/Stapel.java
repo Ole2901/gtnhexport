@@ -42,8 +42,12 @@ public final class Stapel {
         String id = Item.itemRegistry.getNameForObject(s.getItem());
         int meta = s.getItemDamage();
         boolean beliebig = meta == OreDictionary.WILDCARD_VALUE;
-        String nbt = s.hasTagCompound() ? s.getTagCompound().toString() : null;
-        Json j = Json.objekt().feld("id", id == null ? "?" + Item.getIdFromItem(s.getItem()) : id).feld("m", meta).feld("n", s.stackSize)
+        String nbt = s.hasTagCompound() ? s.getTagCompound()
+            .toString() : null;
+        Json j = Json.objekt()
+            .feld("id", id == null ? "?" + Item.getIdFromItem(s.getItem()) : id)
+            .feld("m", meta)
+            .feld("n", s.stackSize)
             .feld("name", name(s, id, meta, nbt, beliebig));
         if (beliebig) j.feld("beliebig", true);
         if (nbt != null) j.feld("nbt", nbt);
@@ -58,7 +62,8 @@ public final class Stapel {
         if (o instanceof List) {
             String ore = oreListen.get(o);
             if (ore != null) {
-                Json j = Json.objekt().feld("ore", ore);
+                Json j = Json.objekt()
+                    .feld("ore", ore);
                 if (ore.startsWith("craftingTool")) j.feld("werkzeug", true);
                 return j.fertig();
             }
@@ -67,10 +72,21 @@ public final class Stapel {
                 if (teile.size() >= MAX_LISTE) break;
                 teile.add(x instanceof ItemStack ? json((ItemStack) x) : Json.text(String.valueOf(x)));
             }
-            return Json.objekt().roh("liste", Json.liste(teile)).feld("ohneOreName", true).feld("anzahl", ((List<?>) o).size()).fertig();
+            return Json.objekt()
+                .roh("liste", Json.liste(teile))
+                .feld("ohneOreName", true)
+                .feld("anzahl", ((List<?>) o).size())
+                .fertig();
         }
-        if (o instanceof String) return Json.objekt().feld("ore", (String) o).fertig();
-        return Json.objekt().feld("unbekannt", o.getClass().getName()).fertig();
+        if (o instanceof String) return Json.objekt()
+            .feld("ore", (String) o)
+            .fertig();
+        return Json.objekt()
+            .feld(
+                "unbekannt",
+                o.getClass()
+                    .getName())
+            .fertig();
     }
 
     public String fluid(FluidStack f) {
@@ -81,7 +97,14 @@ public final class Stapel {
         } catch (Throwable t) {
             name = null;
         }
-        return Json.objekt().feld("fluid", f.getFluid().getName()).feld("n", f.amount).feld("name", name).fertig();
+        return Json.objekt()
+            .feld(
+                "fluid",
+                f.getFluid()
+                    .getName())
+            .feld("n", f.amount)
+            .feld("name", name)
+            .fertig();
     }
 
     public String liste(ItemStack[] stacks) {

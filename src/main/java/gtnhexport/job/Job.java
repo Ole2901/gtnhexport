@@ -17,7 +17,11 @@ import java.util.function.Supplier;
 public final class Job implements Ausgabe {
 
     public enum Zustand {
-        LAEUFT, SCHREIBT_AB, FERTIG, ABGEBROCHEN, FEHLER
+        LAEUFT,
+        SCHREIBT_AB,
+        FERTIG,
+        ABGEBROCHEN,
+        FEHLER
     }
 
     /** Einstellungen eines Laufs (aus der Konfig). */
@@ -73,7 +77,8 @@ public final class Job implements Ausgabe {
      * @param metaQuelle bekommt den Bericht des Laufs (JSON) und liefert den Inhalt von {@code meta.json}. Läuft im
      *                   Schreib-Thread, darf also Dateien lesen.
      */
-    public Job(List<Bereich> bereiche, Schreiber schreiber, Grenzen grenzen, String modus, Function<String, String> metaQuelle, Uhr uhr) {
+    public Job(List<Bereich> bereiche, Schreiber schreiber, Grenzen grenzen, String modus,
+        Function<String, String> metaQuelle, Uhr uhr) {
         this.bereiche = new ArrayList<>(bereiche);
         this.schreiber = schreiber;
         this.grenzen = grenzen;
@@ -87,7 +92,10 @@ public final class Job implements Ausgabe {
         maxSchritt = new long[n];
         status = new String[n];
         begonnen = new boolean[n];
-        for (int i = 0; i < n; i++) letzterBereichJeDatei.put(bereiche.get(i).datei(), i);
+        for (int i = 0; i < n; i++) letzterBereichJeDatei.put(
+            bereiche.get(i)
+                .datei(),
+            i);
         start = uhr.nanos();
     }
 
@@ -165,7 +173,13 @@ public final class Job implements Ausgabe {
                 weiter = b.schritt(this);
             } catch (Exception | LinkageError e) {
                 fehler[index]++;
-                nichtUnterstuetzt(b.name(), "Fehler: " + e.getClass().getName(), Json.objekt().feld("fehler", String.valueOf(e)).fertig());
+                nichtUnterstuetzt(
+                    b.name(),
+                    "Fehler: " + e.getClass()
+                        .getName(),
+                    Json.objekt()
+                        .feld("fehler", String.valueOf(e))
+                        .fertig());
                 weiter = fehler[index] < grenzen.maxFehlerJeBereich;
                 if (!weiter) status[index] = "abgebrochen nach " + fehler[index] + " Fehlern";
             }
@@ -186,7 +200,8 @@ public final class Job implements Ausgabe {
 
     private void bereichFertig() {
         if (status[index] == null) status[index] = "ok";
-        String datei = bereiche.get(index).datei();
+        String datei = bereiche.get(index)
+            .datei();
         if (letzterBereichJeDatei.get(datei) == index) wartend.add(new String[] { datei, null });
         index++;
     }
@@ -221,7 +236,12 @@ public final class Job implements Ausgabe {
     @Override
     public void nichtUnterstuetzt(String bereich, String klasse, String json) {
         nichtUnterstuetzt.merge(bereich + " | " + klasse, 1L, Long::sum);
-        wartend.add(new String[] { NICHT_UNTERSTUETZT, Json.objekt().feld("bereich", bereich).feld("klasse", klasse).roh("daten", json).fertig() });
+        wartend.add(
+            new String[] { NICHT_UNTERSTUETZT, Json.objekt()
+                .feld("bereich", bereich)
+                .feld("klasse", klasse)
+                .roh("daten", json)
+                .fertig() });
     }
 
     /**
@@ -245,11 +265,20 @@ public final class Job implements Ausgabe {
 
     /** Kurzer Stand für {@code /gtnhexport status}. */
     public String status() {
-        String bereich = index < bereiche.size() ? bereiche.get(index).name() : "Abschluss";
+        String bereich = index < bereiche.size() ? bereiche.get(index)
+            .name() : "Abschluss";
         long sek = (uhr.nanos() - start) / 1_000_000_000L;
-        return String.format("%s, %s (%d/%d), %d s, %d Zeilen geschrieben, Schlange %d belegt, längster Tick %d ms%s", zustand,
-            bereich, Math.min(index + 1, bereiche.size()), bereiche.size(), sek, schreiber.zeilenGesamt(), schreiber.belegt(),
-            maxTick / 1_000_000, grund == null ? "" : ", " + grund);
+        return String.format(
+            "%s, %s (%d/%d), %d s, %d Zeilen geschrieben, Schlange %d belegt, längster Tick %d ms%s",
+            zustand,
+            bereich,
+            Math.min(index + 1, bereiche.size()),
+            bereiche.size(),
+            sek,
+            schreiber.zeilenGesamt(),
+            schreiber.belegt(),
+            maxTick / 1_000_000,
+            grund == null ? "" : ", " + grund);
     }
 
     /** Bericht als JSON: je Bereich Zeilen, Schritte, Fehler, längster Schritt und Status. */
@@ -257,11 +286,26 @@ public final class Job implements Ausgabe {
         List<String> liste = new ArrayList<>();
         for (int i = 0; i < bereiche.size(); i++) {
             Bereich b = bereiche.get(i);
-            liste.add(Json.objekt().feld("name", b.name()).feld("datei", b.datei()).feld("zeilen", zeilen[i]).feld("schritte", schritte[i])
-                .feld("fehler", fehler[i]).feld("maxSchrittMs", maxSchritt[i] / 1e6).feld("status", status[i] == null ? "offen" : status[i]).fertig());
+            liste.add(
+                Json.objekt()
+                    .feld("name", b.name())
+                    .feld("datei", b.datei())
+                    .feld("zeilen", zeilen[i])
+                    .feld("schritte", schritte[i])
+                    .feld("fehler", fehler[i])
+                    .feld("maxSchrittMs", maxSchritt[i] / 1e6)
+                    .feld("status", status[i] == null ? "offen" : status[i])
+                    .fertig());
         }
-        return Json.objekt().feld("modus", modus).feld("dauerSek", (uhr.nanos() - start) / 1e9).feld("ticks", ticks)
-            .feld("tickBudgetMs", grenzen.budgetNanos / 1e6).feld("maxTickMs", maxTick / 1e6).feld("pausenSchlangeVoll", pausenSchlangeVoll).roh("bereiche", Json.liste(liste))
-            .zaehler("nichtUnterstuetzt", nichtUnterstuetzt).fertig();
+        return Json.objekt()
+            .feld("modus", modus)
+            .feld("dauerSek", (uhr.nanos() - start) / 1e9)
+            .feld("ticks", ticks)
+            .feld("tickBudgetMs", grenzen.budgetNanos / 1e6)
+            .feld("maxTickMs", maxTick / 1e6)
+            .feld("pausenSchlangeVoll", pausenSchlangeVoll)
+            .roh("bereiche", Json.liste(liste))
+            .zaehler("nichtUnterstuetzt", nichtUnterstuetzt)
+            .fertig();
     }
 }

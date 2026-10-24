@@ -37,7 +37,9 @@ public class GtnhExport {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         konfig = Konfig.lade(event.getSuggestedConfigurationFile());
-        FMLCommonHandler.instance().bus().register(this);
+        FMLCommonHandler.instance()
+            .bus()
+            .register(this);
     }
 
     @Mod.EventHandler
@@ -46,7 +48,9 @@ public class GtnhExport {
         event.registerServerCommand(new BefehlExport());
     }
 
-    /** Selbsttest nur im Dev-Server mit Markerdatei {@code gtnhexport-selbsttest}; die Klasse fehlt in der Release-Jar. */
+    /**
+     * Selbsttest nur im Dev-Server mit Markerdatei {@code gtnhexport-selbsttest}; die Klasse fehlt in der Release-Jar.
+     */
     @Mod.EventHandler
     public void serverStarted(FMLServerStartedEvent event) {
         if (!new File("gtnhexport-selbsttest").exists()) return;
@@ -55,7 +59,9 @@ public class GtnhExport {
             return;
         }
         try {
-            Class.forName("gtnhexport.dev.Selbsttest").getMethod("starten").invoke(null);
+            Class.forName("gtnhexport.dev.Selbsttest")
+                .getMethod("starten")
+                .invoke(null);
         } catch (ReflectiveOperationException e) {
             LOG.error("Selbsttest nicht verfügbar", e);
         }

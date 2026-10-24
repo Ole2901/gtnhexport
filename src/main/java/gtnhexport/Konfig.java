@@ -21,11 +21,14 @@ public final class Konfig {
         Konfig k = new Konfig();
         String g = "export";
         k.budgetMs = c.getInt("budgetMs", g, 10, 1, 40, "Zeitbudget je Server-Tick in ms (ein Tick hat 50 ms)");
-        k.schrittGrenzeMs = c.getInt("schrittGrenzeMs", g, 50, 5, 1000, "Dauert ein einzelner Schritt länger, bricht der Export ab");
+        k.schrittGrenzeMs = c
+            .getInt("schrittGrenzeMs", g, 50, 5, 1000, "Dauert ein einzelner Schritt länger, bricht der Export ab");
         k.maxDauerMin = c.getInt("maxDauerMin", g, 60, 1, 600, "Höchstdauer eines Exports in Minuten");
         k.maxGroesseMB = c.getInt("maxGroesseMB", g, 1000, 1, 20000, "Höchstgröße eines Exports (komprimiert) in MB");
-        k.schlange = c.getInt("schlange", g, 20000, 1000, 1000000, "Plätze in der Schlange zum Schreib-Thread (Zeilen)");
-        k.probeLimit = c.getInt("probeLimit", g, 1000, 1, 1000000, "Schritte je Bereich beim Probelauf (/gtnhexport start probe)");
+        k.schlange = c
+            .getInt("schlange", g, 20000, 1000, 1000000, "Plätze in der Schlange zum Schreib-Thread (Zeilen)");
+        k.probeLimit = c
+            .getInt("probeLimit", g, 1000, 1, 1000000, "Schritte je Bereich beim Probelauf (/gtnhexport start probe)");
         if (c.hasChanged()) c.save();
         return k;
     }

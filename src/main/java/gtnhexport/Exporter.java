@@ -115,7 +115,13 @@ public final class Exporter {
         String mods = modListe();
         String gtStatusFinal = gtStatus;
         String modus = probe ? "probe" : "voll";
-        Job job = new Job(bereiche, s, k.grenzen(probe), modus, bericht -> meta(zeit, modus, gtStatusFinal, mods, bericht), System::nanoTime);
+        Job job = new Job(
+            bereiche,
+            s,
+            k.grenzen(probe),
+            modus,
+            bericht -> meta(zeit, modus, gtStatusFinal, mods, bericht),
+            System::nanoTime);
         s.starten();
         aktiv = new Lauf(job, s, probe);
         GtnhExport.LOG.info("Export gestartet ({}), {} Bereiche, Ziel {}", modus, bereiche.size(), ziel);
@@ -133,8 +139,11 @@ public final class Exporter {
         if (sz == Schreiber.Zustand.LAEUFT) return; // Schreib-Thread räumt noch auf
         aktiv = null;
         letzter = l;
-        if (z == Job.Zustand.FERTIG) GtnhExport.LOG.info("Export fertig: {} ({} Zeilen, längster Tick {} ms)", l.schreiber.ziel(),
-            l.schreiber.zeilenGesamt(), l.job.maxTickNanos() / 1_000_000);
+        if (z == Job.Zustand.FERTIG) GtnhExport.LOG.info(
+            "Export fertig: {} ({} Zeilen, längster Tick {} ms)",
+            l.schreiber.ziel(),
+            l.schreiber.zeilenGesamt(),
+            l.job.maxTickNanos() / 1_000_000);
         else GtnhExport.LOG.warn("Export beendet ohne Ergebnis: {} ({})", z, l.job.grund());
     }
 
@@ -146,7 +155,8 @@ public final class Exporter {
         try {
             l.schreiber.warten(10_000);
         } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            Thread.currentThread()
+                .interrupt();
         }
         aktiv = null;
         letzter = l;
@@ -159,7 +169,8 @@ public final class Exporter {
         try (DirectoryStream<Path> ds = Files.newDirectoryStream(basis, ".arbeit-*")) {
             for (Path p : ds) {
                 try (Stream<Path> w = Files.walk(p)) {
-                    for (Path x : w.sorted(java.util.Comparator.reverseOrder()).collect(Collectors.toList())) Files.deleteIfExists(x);
+                    for (Path x : w.sorted(java.util.Comparator.reverseOrder())
+                        .collect(Collectors.toList())) Files.deleteIfExists(x);
                 }
                 GtnhExport.LOG.info("Alten Arbeitsordner gelöscht: {}", p);
             }
@@ -170,15 +181,27 @@ public final class Exporter {
 
     private static String modListe() {
         List<String> l = new ArrayList<>();
-        for (ModContainer m : Loader.instance().getActiveModList())
-            l.add(Json.objekt().feld("id", m.getModId()).feld("name", m.getName()).feld("version", m.getVersion()).fertig());
+        for (ModContainer m : Loader.instance()
+            .getActiveModList())
+            l.add(
+                Json.objekt()
+                    .feld("id", m.getModId())
+                    .feld("name", m.getName())
+                    .feld("version", m.getVersion())
+                    .fertig());
         return Json.liste(l);
     }
 
     /** Inhalt von meta.json. Läuft im Schreib-Thread: liest und hasht {@code config/} und {@code scripts/}. */
     static String meta(String zeit, String modus, String gtStatus, String mods, String bericht) {
-        Json j = Json.objekt().feld("format", 1).feld("zeitpunkt", zeit).feld("modus", modus).feld("gregtech", gtStatus).roh("mods", mods)
-            .feld("modsHash", sha(mods.getBytes(StandardCharsets.UTF_8))).feld("configHash", ordnerHash(new File("config")))
+        Json j = Json.objekt()
+            .feld("format", 1)
+            .feld("zeitpunkt", zeit)
+            .feld("modus", modus)
+            .feld("gregtech", gtStatus)
+            .roh("mods", mods)
+            .feld("modsHash", sha(mods.getBytes(StandardCharsets.UTF_8)))
+            .feld("configHash", ordnerHash(new File("config")))
             .feld("scriptsHash", ordnerHash(new File("scripts")));
         File rates = new File("config/gtnhrates.cfg");
         if (rates.isFile()) {
@@ -188,10 +211,14 @@ public final class Exporter {
                 j.feld("gtnhratesCfgFehler", String.valueOf(e));
             }
         }
-        return j.roh("bericht", bericht).fertig();
+        return j.roh("bericht", bericht)
+            .fertig();
     }
 
-    /** SHA-256 über alle Dateien eines Ordners (relativer Pfad und Inhalt, sortiert); {@code null}, wenn es ihn nicht gibt. */
+    /**
+     * SHA-256 über alle Dateien eines Ordners (relativer Pfad und Inhalt, sortiert); {@code null}, wenn es ihn nicht
+     * gibt.
+     */
     static String ordnerHash(File ordner) {
         if (!ordner.isDirectory()) return null;
         try {
@@ -199,11 +226,17 @@ public final class Exporter {
             Path wurzel = ordner.toPath();
             List<Path> dateien;
             try (Stream<Path> s = Files.walk(wurzel)) {
-                dateien = s.filter(Files::isRegularFile).sorted().collect(Collectors.toList());
+                dateien = s.filter(Files::isRegularFile)
+                    .sorted()
+                    .collect(Collectors.toList());
             }
             byte[] puffer = new byte[1 << 16];
             for (Path p : dateien) {
-                md.update(wurzel.relativize(p).toString().replace('\\', '/').getBytes(StandardCharsets.UTF_8));
+                md.update(
+                    wurzel.relativize(p)
+                        .toString()
+                        .replace('\\', '/')
+                        .getBytes(StandardCharsets.UTF_8));
                 md.update((byte) 0);
                 try (InputStream in = new DigestInputStream(Files.newInputStream(p), md)) {
                     while (in.read(puffer) >= 0) {
@@ -219,7 +252,9 @@ public final class Exporter {
 
     static String sha(byte[] b) {
         try {
-            return hex(MessageDigest.getInstance("SHA-256").digest(b));
+            return hex(
+                MessageDigest.getInstance("SHA-256")
+                    .digest(b));
         } catch (Exception e) {
             return null;
         }

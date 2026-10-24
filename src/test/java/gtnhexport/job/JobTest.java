@@ -112,17 +112,29 @@ class JobTest {
         laufen(job, s, 1000);
         assertEquals(Job.Zustand.FERTIG, job.zustand());
         assertTrue(job.maxTickNanos() <= 11_000_000L, "längster Tick " + job.maxTickNanos());
-        assertEquals(100, SchreiberTest.zeilen(tmp.resolve("fertig/a.jsonl.gz")).size());
+        assertEquals(
+            100,
+            SchreiberTest.zeilen(tmp.resolve("fertig/a.jsonl.gz"))
+                .size());
     }
 
     @Test
     void zuLangerSchrittBrichtAbUndHinterlaesstNichts() throws Exception {
         TestUhr uhr = new TestUhr();
         Schreiber s = schreiber(100);
-        Job job = new Job(java.util.Collections.<Bereich>singletonList(new Zaehlbereich("a", "a", 10, uhr, 60_000_000L)), s, grenzen(), "test", x -> "{}", uhr);
+        Job job = new Job(
+            java.util.Collections.<Bereich>singletonList(new Zaehlbereich("a", "a", 10, uhr, 60_000_000L)),
+            s,
+            grenzen(),
+            "test",
+            x -> "{}",
+            uhr);
         laufen(job, s, 100);
         assertEquals(Job.Zustand.ABGEBROCHEN, job.zustand());
-        assertTrue(job.grund().contains("Schritt zu lang"), job.grund());
+        assertTrue(
+            job.grund()
+                .contains("Schritt zu lang"),
+            job.grund());
         assertFalse(Files.exists(tmp.resolve(".arbeit")));
         assertFalse(Files.exists(tmp.resolve("fertig")));
     }
@@ -135,11 +147,20 @@ class JobTest {
         s.starten();
         Job.Grenzen g = grenzen();
         g.reserve = 2;
-        Job job = new Job(java.util.Collections.<Bereich>singletonList(new Zaehlbereich("a", "a", 200, uhr, 1_000L)), s, g, "test", x -> "{}", uhr);
+        Job job = new Job(
+            java.util.Collections.<Bereich>singletonList(new Zaehlbereich("a", "a", 200, uhr, 1_000L)),
+            s,
+            g,
+            "test",
+            x -> "{}",
+            uhr);
         laufen(job, s, 100_000);
         assertEquals(Job.Zustand.FERTIG, job.zustand());
         assertTrue(job.pausenSchlangeVoll() > 0, "nie pausiert");
-        assertEquals(200, SchreiberTest.zeilen(tmp.resolve("fertig/a.jsonl.gz")).size());
+        assertEquals(
+            200,
+            SchreiberTest.zeilen(tmp.resolve("fertig/a.jsonl.gz"))
+                .size());
     }
 
     @Test
@@ -154,8 +175,14 @@ class JobTest {
         Job job = new Job(Arrays.asList(a, b), s, g, "probe", bericht -> bericht, uhr);
         laufen(job, s, 1000);
         assertEquals(Job.Zustand.FERTIG, job.zustand());
-        assertEquals(10, SchreiberTest.zeilen(tmp.resolve("fertig/a.jsonl.gz")).size());
-        assertEquals(0, SchreiberTest.zeilen(tmp.resolve("fertig/b.jsonl.gz")).size());
+        assertEquals(
+            10,
+            SchreiberTest.zeilen(tmp.resolve("fertig/a.jsonl.gz"))
+                .size());
+        assertEquals(
+            0,
+            SchreiberTest.zeilen(tmp.resolve("fertig/b.jsonl.gz"))
+                .size());
         String meta = new String(Files.readAllBytes(tmp.resolve("fertig/meta.json")), StandardCharsets.UTF_8);
         assertTrue(meta.contains("Probe: nach 10 Schritten beendet"), meta);
         assertTrue(meta.contains("übersprungen: gregtech nicht geladen"), meta);
@@ -170,10 +197,16 @@ class JobTest {
         Job job = new Job(java.util.Arrays.asList(a), s, grenzen(), "test", bericht -> bericht, uhr);
         laufen(job, s, 1000);
         assertEquals(Job.Zustand.FERTIG, job.zustand());
-        assertEquals(20, SchreiberTest.zeilen(tmp.resolve("fertig/a.jsonl.gz")).size());
+        assertEquals(
+            20,
+            SchreiberTest.zeilen(tmp.resolve("fertig/a.jsonl.gz"))
+                .size());
         List<String> nu = SchreiberTest.zeilen(tmp.resolve("fertig/nicht_unterstuetzt.jsonl.gz"));
         assertEquals(10, nu.size());
-        assertTrue(nu.get(0).contains("kaputt 0"), nu.get(0));
+        assertTrue(
+            nu.get(0)
+                .contains("kaputt 0"),
+            nu.get(0));
     }
 
     @Test
@@ -188,7 +221,9 @@ class JobTest {
         laufen(job, s, 1000);
         assertEquals(Job.Zustand.FERTIG, job.zustand());
         assertEquals(5, a.i);
-        assertTrue(new String(Files.readAllBytes(tmp.resolve("fertig/meta.json")), StandardCharsets.UTF_8).contains("abgebrochen nach 5 Fehlern"));
+        assertTrue(
+            new String(Files.readAllBytes(tmp.resolve("fertig/meta.json")), StandardCharsets.UTF_8)
+                .contains("abgebrochen nach 5 Fehlern"));
     }
 
     @Test
@@ -202,7 +237,10 @@ class JobTest {
         Job job = new Job(bereiche, s, grenzen(), "test", x -> "{}", uhr);
         laufen(job, s, 1000);
         assertEquals(Job.Zustand.FERTIG, job.zustand(), String.valueOf(s.fehler()));
-        assertEquals(12, SchreiberTest.zeilen(tmp.resolve("fertig/gt.jsonl.gz")).size());
+        assertEquals(
+            12,
+            SchreiberTest.zeilen(tmp.resolve("fertig/gt.jsonl.gz"))
+                .size());
     }
 
     @Test
@@ -211,11 +249,19 @@ class JobTest {
         Schreiber s = schreiber(1000);
         Job.Grenzen g = grenzen();
         g.maxDauerNanos = 5_000_000L;
-        Job job = new Job(java.util.Collections.<Bereich>singletonList(new Zaehlbereich("a", "a", 1000, uhr, 1_000_000L)), s, g, "test", x -> "{}", uhr);
+        Job job = new Job(
+            java.util.Collections.<Bereich>singletonList(new Zaehlbereich("a", "a", 1000, uhr, 1_000_000L)),
+            s,
+            g,
+            "test",
+            x -> "{}",
+            uhr);
         laufen(job, s, 1000);
         assertEquals(Job.Zustand.ABGEBROCHEN, job.zustand());
         assertNotNull(job.grund());
-        assertTrue(job.grund().contains("Gesamtdauer"));
+        assertTrue(
+            job.grund()
+                .contains("Gesamtdauer"));
         assertFalse(job.abbrechen("noch mal"), "zweiter Abbruch darf nichts tun");
         assertFalse(Files.exists(tmp.resolve(".arbeit")));
     }

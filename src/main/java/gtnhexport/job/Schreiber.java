@@ -35,7 +35,10 @@ import java.util.zip.GZIPOutputStream;
 public final class Schreiber implements Runnable {
 
     public enum Zustand {
-        LAEUFT, FERTIG, ABGEBROCHEN, FEHLER
+        LAEUFT,
+        FERTIG,
+        ABGEBROCHEN,
+        FEHLER
     }
 
     /** Eintrag in der Schlange: eine Zeile, Datei schließen oder Abschluss. */
@@ -122,7 +125,8 @@ public final class Schreiber implements Runnable {
     }
 
     public void starten() throws IOException {
-        if (Files.exists(arbeit) || Files.exists(ziel)) throw new IOException("Ordner existiert schon: " + arbeit + " / " + ziel);
+        if (Files.exists(arbeit) || Files.exists(ziel))
+            throw new IOException("Ordner existiert schon: " + arbeit + " / " + ziel);
         Files.createDirectories(arbeit);
         Thread t = new Thread(this, "gtnhexport-schreiber");
         t.setDaemon(true);
@@ -228,8 +232,13 @@ public final class Schreiber implements Runnable {
         if (d == null) {
             if (fertigeDateien.containsKey(datei)) throw new IOException("Datei schon geschlossen: " + datei);
             MessageDigest sha = MessageDigest.getInstance("SHA-256");
-            Zaehler z = new Zaehler(new DigestOutputStream(new BufferedOutputStream(Files.newOutputStream(arbeit.resolve(datei + ".jsonl.gz")), 1 << 16), sha));
-            Writer w = new BufferedWriter(new OutputStreamWriter(new GZIPOutputStream(z, 1 << 16), StandardCharsets.UTF_8), 1 << 16);
+            Zaehler z = new Zaehler(
+                new DigestOutputStream(
+                    new BufferedOutputStream(Files.newOutputStream(arbeit.resolve(datei + ".jsonl.gz")), 1 << 16),
+                    sha));
+            Writer w = new BufferedWriter(
+                new OutputStreamWriter(new GZIPOutputStream(z, 1 << 16), StandardCharsets.UTF_8),
+                1 << 16);
             d = new Datei(w, z, sha);
             offen.put(datei, d);
         }
@@ -244,7 +253,8 @@ public final class Schreiber implements Runnable {
             while (System.nanoTime() < ende) Thread.yield();
         }
         long fehlerNach = testFehlerNachZeilen;
-        if (fehlerNach > 0 && zeilenGesamt >= fehlerNach) throw new IOException("Testfehler nach " + zeilenGesamt + " Zeilen");
+        if (fehlerNach > 0 && zeilenGesamt >= fehlerNach)
+            throw new IOException("Testfehler nach " + zeilenGesamt + " Zeilen");
     }
 
     private long summeBytes() {
@@ -269,12 +279,20 @@ public final class Schreiber implements Runnable {
         }
         d.writer.close();
         abgeschlosseneBytes += d.zaehler.bytes;
-        fertigeDateien.put(datei, "{\"zeilen\":" + d.zeilen + ",\"bytes\":" + d.zaehler.bytes + ",\"sha256\":\"" + hex(d.sha.digest()) + "\"}");
+        fertigeDateien.put(
+            datei,
+            "{\"zeilen\":" + d.zeilen
+                + ",\"bytes\":"
+                + d.zaehler.bytes
+                + ",\"sha256\":\""
+                + hex(d.sha.digest())
+                + "\"}");
     }
 
     private void schreibeLeer(String datei) throws IOException, NoSuchAlgorithmException {
         MessageDigest sha = MessageDigest.getInstance("SHA-256");
-        Zaehler z = new Zaehler(new DigestOutputStream(Files.newOutputStream(arbeit.resolve(datei + ".jsonl.gz")), sha));
+        Zaehler z = new Zaehler(
+            new DigestOutputStream(Files.newOutputStream(arbeit.resolve(datei + ".jsonl.gz")), sha));
         new GZIPOutputStream(z).close();
         abgeschlosseneBytes += z.bytes;
         fertigeDateien.put(datei, "{\"zeilen\":0,\"bytes\":" + z.bytes + ",\"sha256\":\"" + hex(sha.digest()) + "\"}");
@@ -282,22 +300,35 @@ public final class Schreiber implements Runnable {
 
     private void abschluss(Supplier<String> meta) throws IOException {
         for (String datei : new ArrayList<>(offen.keySet())) schliesse(datei);
-        byte[] metaBytes = meta.get().getBytes(StandardCharsets.UTF_8);
+        byte[] metaBytes = meta.get()
+            .getBytes(StandardCharsets.UTF_8);
         Files.write(arbeit.resolve("meta.json"), metaBytes);
         StringBuilder sb = new StringBuilder("{\"dateien\":{");
         boolean erstes = true;
         for (Map.Entry<String, String> e : fertigeDateien.entrySet()) {
             if (!erstes) sb.append(',');
             erstes = false;
-            sb.append('"').append(e.getKey()).append(".jsonl.gz\":").append(e.getValue());
+            sb.append('"')
+                .append(e.getKey())
+                .append(".jsonl.gz\":")
+                .append(e.getValue());
         }
         try {
-            sb.append("},\"meta.json\":{\"bytes\":").append(metaBytes.length).append(",\"sha256\":\"")
-                .append(hex(MessageDigest.getInstance("SHA-256").digest(metaBytes))).append("\"}}");
+            sb.append("},\"meta.json\":{\"bytes\":")
+                .append(metaBytes.length)
+                .append(",\"sha256\":\"")
+                .append(
+                    hex(
+                        MessageDigest.getInstance("SHA-256")
+                            .digest(metaBytes)))
+                .append("\"}}");
         } catch (NoSuchAlgorithmException e) {
             throw new IOException(e);
         }
-        Files.write(arbeit.resolve("fertig.json"), sb.toString().getBytes(StandardCharsets.UTF_8));
+        Files.write(
+            arbeit.resolve("fertig.json"),
+            sb.toString()
+                .getBytes(StandardCharsets.UTF_8));
         Files.move(arbeit, ziel, StandardCopyOption.ATOMIC_MOVE);
     }
 
@@ -323,7 +354,8 @@ public final class Schreiber implements Runnable {
         if (!Files.exists(p)) return;
         List<Path> alle = new ArrayList<>();
         try (Stream<Path> s = Files.walk(p)) {
-            s.sorted(Comparator.reverseOrder()).forEach(alle::add);
+            s.sorted(Comparator.reverseOrder())
+                .forEach(alle::add);
         }
         for (Path x : alle) Files.deleteIfExists(x);
     }

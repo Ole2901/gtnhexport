@@ -35,10 +35,17 @@ public final class OfenBereich implements Bereich {
     @Override
     @SuppressWarnings("unchecked")
     public boolean schritt(Ausgabe aus) {
-        if (rezepte == null) rezepte = new ArrayList<>(((Map<ItemStack, ItemStack>) FurnaceRecipes.smelting().getSmeltingList()).entrySet());
+        if (rezepte == null) rezepte = new ArrayList<>(
+            ((Map<ItemStack, ItemStack>) FurnaceRecipes.smelting()
+                .getSmeltingList()).entrySet());
         if (i >= rezepte.size()) return false;
         Map.Entry<ItemStack, ItemStack> e = rezepte.get(i++);
-        aus.zeile(datei(), Json.objekt().roh("ein", stapel.json(e.getKey())).roh("aus", stapel.json(e.getValue())).fertig());
+        aus.zeile(
+            datei(),
+            Json.objekt()
+                .roh("ein", stapel.json(e.getKey()))
+                .roh("aus", stapel.json(e.getValue()))
+                .fertig());
         return i < rezepte.size();
     }
 }

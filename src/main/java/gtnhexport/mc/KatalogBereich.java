@@ -46,8 +46,15 @@ public final class KatalogBereich implements Bereich {
         String id = Item.itemRegistry.getNameForObject(it);
         List<String> ores = new ArrayList<>();
         for (int oreId : OreDictionary.getOreIDs(s)) ores.add(OreDictionary.getOreName(oreId));
-        aus.zeile(datei(), Json.objekt().feld("id", id).feld("num", Item.getIdFromItem(it)).feld("m", meta)
-            .feld("name", stapel.name(s, id, meta, null, false)).texte("ore", ores).fertig());
+        aus.zeile(
+            datei(),
+            Json.objekt()
+                .feld("id", id)
+                .feld("num", Item.getIdFromItem(it))
+                .feld("m", meta)
+                .feld("name", stapel.name(s, id, meta, null, false))
+                .texte("ore", ores)
+                .fertig());
         return i < eintraege.size();
     }
 }

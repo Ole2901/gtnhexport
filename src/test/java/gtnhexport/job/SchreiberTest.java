@@ -26,14 +26,17 @@ class SchreiberTest {
 
     static List<String> zeilen(Path gz) throws IOException {
         List<String> l = new ArrayList<>();
-        try (BufferedReader r = new BufferedReader(new InputStreamReader(new GZIPInputStream(Files.newInputStream(gz)), StandardCharsets.UTF_8))) {
+        try (BufferedReader r = new BufferedReader(
+            new InputStreamReader(new GZIPInputStream(Files.newInputStream(gz)), StandardCharsets.UTF_8))) {
             for (String z; (z = r.readLine()) != null;) l.add(z);
         }
         return l;
     }
 
     static String sha(Path p) throws Exception {
-        return Schreiber.hex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(p)));
+        return Schreiber.hex(
+            MessageDigest.getInstance("SHA-256")
+                .digest(Files.readAllBytes(p)));
     }
 
     static void warteAufEnde(Schreiber s) throws InterruptedException {
@@ -56,7 +59,9 @@ class SchreiberTest {
         assertFalse(Files.exists(arbeit));
         assertEquals(java.util.Arrays.asList("{\"i\":1}", "{\"i\":3}"), zeilen(ziel.resolve("a.jsonl.gz")));
         assertEquals(java.util.Arrays.asList("{\"i\":2}"), zeilen(ziel.resolve("b.jsonl.gz")));
-        assertEquals("{\"meta\":true}", new String(Files.readAllBytes(ziel.resolve("meta.json")), StandardCharsets.UTF_8));
+        assertEquals(
+            "{\"meta\":true}",
+            new String(Files.readAllBytes(ziel.resolve("meta.json")), StandardCharsets.UTF_8));
         String fertig = new String(Files.readAllBytes(ziel.resolve("fertig.json")), StandardCharsets.UTF_8);
         assertTrue(fertig.contains("\"a.jsonl.gz\":{\"zeilen\":2,"), fertig);
         assertTrue(fertig.contains("\"b.jsonl.gz\":{\"zeilen\":1,"), fertig);
@@ -73,7 +78,9 @@ class SchreiberTest {
         assertTrue(s.abschliessen(() -> "{}"));
         warteAufEnde(s);
         assertEquals(java.util.Collections.<String>emptyList(), zeilen(ziel.resolve("leer.jsonl.gz")));
-        assertTrue(new String(Files.readAllBytes(ziel.resolve("fertig.json")), StandardCharsets.UTF_8).contains("\"leer.jsonl.gz\":{\"zeilen\":0,"));
+        assertTrue(
+            new String(Files.readAllBytes(ziel.resolve("fertig.json")), StandardCharsets.UTF_8)
+                .contains("\"leer.jsonl.gz\":{\"zeilen\":0,"));
     }
 
     @Test
@@ -99,7 +106,9 @@ class SchreiberTest {
         s.abschliessen(() -> "{}");
         warteAufEnde(s);
         assertEquals(Schreiber.Zustand.FEHLER, s.zustand());
-        assertTrue(String.valueOf(s.fehler()).contains("Testfehler"));
+        assertTrue(
+            String.valueOf(s.fehler())
+                .contains("Testfehler"));
         assertFalse(Files.exists(arbeit));
         assertFalse(Files.exists(ziel));
     }
@@ -128,7 +137,17 @@ class SchreiberTest {
 
     @Test
     void jsonMaskiertSonderzeichen() {
-        assertEquals("{\"a\":\"x\\\"y\\\\z\\n\\u0001\"}", Json.objekt().feld("a", "x\"y\\z\n\u0001").fertig());
-        assertEquals("{\"n\":3,\"l\":[\"a\"],\"r\":[1,null]}", Json.objekt().feld("n", 3).texte("l", java.util.Arrays.asList("a")).roh("r", Json.liste(java.util.Arrays.asList("1", null))).fertig());
+        assertEquals(
+            "{\"a\":\"x\\\"y\\\\z\\n\\u0001\"}",
+            Json.objekt()
+                .feld("a", "x\"y\\z\n\u0001")
+                .fertig());
+        assertEquals(
+            "{\"n\":3,\"l\":[\"a\"],\"r\":[1,null]}",
+            Json.objekt()
+                .feld("n", 3)
+                .texte("l", java.util.Arrays.asList("a"))
+                .roh("r", Json.liste(java.util.Arrays.asList("1", null)))
+                .fertig());
     }
 }
