@@ -21,7 +21,9 @@ import gtnhexport.job.Json;
  * Für die Momentaufnahme des MCP (bestand/basis): führt {@code save-all flush} auf dem Server-Thread aus und schreibt
  * direkt danach, ohne Spiel-Tick dazwischen, die Uhrzeit nach {@code gtnhexport/speichermarke.json}. Jede Weltdatei,
  * die danach geändert wurde, hat eine spätere Änderungszeit; das Skript im Container verwirft dann die Kopie. Nach der
- * Marke wartet der Server-Thread 25 ms, damit die grobe Zeitstempel-Uhr des Dateisystems nicht stört.
+ * Marke wartet der Server-Thread 25 ms, damit die grobe Zeitstempel-Uhr des Dateisystems nicht stört. {@code flushMs}
+ * misst,
+ * wie lange {@code save-all flush} den Server-Thread angehalten hat (Kosten der Momentaufnahme).
  */
 public final class Speichermarke {
 
@@ -72,8 +74,10 @@ public final class Speichermarke {
     public static String setzen() throws IOException {
         MinecraftServer server = MinecraftServer.getServer();
         Mitschrift m = new Mitschrift(server);
+        long start = System.nanoTime();
         server.getCommandManager()
             .executeCommand(m, "save-all flush");
+        long flushMs = (System.nanoTime() - start) / 1_000_000;
         for (IChatComponent c : m.meldungen) {
             if (c instanceof ChatComponentTranslation
                 && "commands.save.failed".equals(((ChatComponentTranslation) c).getKey()))
@@ -91,6 +95,7 @@ public final class Speichermarke {
         String json = Json.objekt()
             .feld("millis", millis)
             .feld("meldungen", m.meldungen.size())
+            .feld("flushMs", flushMs)
             .fertig();
         File ordner = Exporter.ordner();
         Files.createDirectories(ordner.toPath());

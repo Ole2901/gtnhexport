@@ -86,6 +86,19 @@ public final class GtMaschinenBereich implements Bereich {
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
             j.feld("tooltipFehler", ursache(e));
         }
+        // Für die Regenregel des Planungsbegleiters: BaseMetaTileEntity schadet Regen nur, wenn getEUCapacity()
+        // (= maxEUStore()) > 0 und willExplodeInRain() (GT 5.09.51.482, BaseMetaTileEntity Z. 406–425).
+        for (String[] f : new String[][] { { "isElectric", "elektrisch" }, { "maxEUStore", "euSpeicher" },
+            { "willExplodeInRain", "explodiertImRegen" } }) {
+            try {
+                Object w = gt.aufruf(mte, f[0]);
+                if (w instanceof Boolean) j.feld(f[1], (Boolean) w);
+                else if (w instanceof Number) j.feld(f[1], ((Number) w).longValue());
+                else j.feld(f[1] + "Fehler", "keine Methode " + f[0]);
+            } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+                j.feld(f[1] + "Fehler", ursache(e));
+            }
+        }
         aus.zeile(datei(), j.fertig());
         return i < alle.length;
     }

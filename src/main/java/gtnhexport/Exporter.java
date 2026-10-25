@@ -26,6 +26,7 @@ import gtnhexport.job.Bereich;
 import gtnhexport.job.Job;
 import gtnhexport.job.Json;
 import gtnhexport.job.Schreiber;
+import gtnhexport.mc.BloeckeBereich;
 import gtnhexport.mc.KatalogBereich;
 import gtnhexport.mc.OfenBereich;
 import gtnhexport.mc.OreDictBereich;
@@ -114,6 +115,7 @@ public final class Exporter {
         Stapel stapel = new Stapel();
         List<Bereich> bereiche = new ArrayList<>();
         bereiche.add(new RegistryBereich());
+        bereiche.add(new BloeckeBereich());
         bereiche.add(new OreDictBereich(stapel));
         bereiche.add(new WerkbankBereich(stapel));
         bereiche.add(new OfenBereich(stapel));
