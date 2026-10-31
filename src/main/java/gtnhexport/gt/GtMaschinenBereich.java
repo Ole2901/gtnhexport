@@ -87,7 +87,8 @@ public final class GtMaschinenBereich implements Bereich {
             j.feld("tooltipFehler", ursache(e));
         }
         // Für die Regenregel des Planungsbegleiters: BaseMetaTileEntity schadet Regen nur, wenn getEUCapacity()
-        // (= maxEUStore()) > 0 und willExplodeInRain() (GT 5.09.51.482, BaseMetaTileEntity Z. 406–425).
+        // (= maxEUStore()) > 0 und willExplodeInRain() (GT 5.09.51.482, BaseMetaTileEntity Z. 406–425; in 5.09.54.265
+        // gleich, nur in handleRainExposure() ausgelagert).
         for (String[] f : new String[][] { { "isElectric", "elektrisch" }, { "maxEUStore", "euSpeicher" },
             { "willExplodeInRain", "explodiertImRegen" } }) {
             try {

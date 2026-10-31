@@ -11,7 +11,10 @@ import java.util.Map;
 
 /**
  * Zugriff auf GregTech per Reflection, damit die Mod ohne GT kompiliert und im Dev-Server ohne GT läuft. Alle Namen
- * an {@code gregtech-5.09.51.482.jar} per {@code javap} geprüft (Konzept „47 GTNH-MCP“, Geprüfte Grundlagen).
+ * an {@code gregtech-5.09.51.482.jar} (GTNH 2.8.4) und {@code GT5-Unofficial-5.09.54.265.jar} (GTNH 2.9.0) per
+ * {@code javap} geprüft (Konzept „47 GTNH-MCP“, Geprüfte Grundlagen). Einziger Namensunterschied: die Chancen der
+ * Item-Ausgänge heißen ab 5.09.54 {@code mOutputChances} statt {@code mChances}; dazu kommen dort Chancen für Item- und
+ * Flüssigkeits-Ein-/Ausgänge und austauschbare Flüssigkeits-Eingänge ({@code mAltFluidInputs}).
  */
 public final class GtZugriff {
 
@@ -22,6 +25,9 @@ public final class GtZugriff {
 
     final Field mInputs, mOutputs, mFluidInputs, mFluidOutputs, mChances, mDuration, mEUt, mSpecialValue, mSpecialItems,
         mEnabled, mHidden;
+
+    /** Nur ab GT 5.09.54, sonst {@code null}: Chancen der Ein- und Flüssigkeits-Slots, Flüssigkeits-Alternativen. */
+    final Field mInputChances, mFluidInputChances, mFluidOutputChances, mAltFluidInputs;
 
     final Object[] metaTileEntities;
 
@@ -47,7 +53,11 @@ public final class GtZugriff {
         mOutputs = r.getField("mOutputs");
         mFluidInputs = r.getField("mFluidInputs");
         mFluidOutputs = r.getField("mFluidOutputs");
-        mChances = r.getField("mChances");
+        mChances = einsVon(r, "mOutputChances", "mChances");
+        mInputChances = oderNull(r, "mInputChances");
+        mFluidInputChances = oderNull(r, "mFluidInputChances");
+        mFluidOutputChances = oderNull(r, "mFluidOutputChances");
+        mAltFluidInputs = oderNull(r, "mAltFluidInputs");
         mDuration = r.getField("mDuration");
         mEUt = r.getField("mEUt");
         mSpecialValue = r.getField("mSpecialValue");
@@ -112,6 +122,24 @@ public final class GtZugriff {
     /** Lädt den Zugriff. Wirft, wenn GT fehlt oder eine Schnittstelle anders heißt als geprüft. */
     public static GtZugriff laden() throws ReflectiveOperationException {
         return new GtZugriff();
+    }
+
+    /** Das erste vorhandene öffentliche Feld; wirft mit allen Namen, wenn keins da ist. */
+    static Field einsVon(Class<?> k, String... namen) throws NoSuchFieldException {
+        for (String n : namen) {
+            Field f = oderNull(k, n);
+            if (f != null) return f;
+        }
+        throw new NoSuchFieldException(k.getName() + "." + String.join("/", namen));
+    }
+
+    /** Öffentliches Feld oder {@code null}, wenn es in dieser GT-Version fehlt. */
+    static Field oderNull(Class<?> k, String name) {
+        try {
+            return k.getField(name);
+        } catch (NoSuchFieldException e) {
+            return null;
+        }
     }
 
     String mapName(Object map) throws IllegalAccessException {
