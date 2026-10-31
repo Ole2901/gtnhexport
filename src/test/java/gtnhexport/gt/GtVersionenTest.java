@@ -4,7 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
+
+import gtnhexport.job.Json;
 
 /** Feldauflösung für GT 5.09.51 (GTNH 2.8.4) und 5.09.54 (GTNH 2.9.0) und das Chancen-Format im Export. */
 class GtVersionenTest {
@@ -53,5 +60,18 @@ class GtVersionenTest {
             "{\"id\":\"a\",\"m\":0,\"n\":1,\"chance\":2500}",
             GtRezepteBereich.mitChance(s, new int[] { 2500 }, 0));
         assertEquals("null", GtRezepteBereich.mitChance("null", new int[] { 2500 }, 0));
+    }
+
+    /**
+     * Unter GT 5.09.51 (keine Eingangs- und Flüssigkeitschancen) baut 0.1.8 die Listen ein, fein und faus wie 0.1.7
+     * über Stapel.liste/fluide: leeres oder fehlendes Array ergibt "[]", null-Slots bleiben "null", Reihenfolge gleich.
+     */
+    @Test
+    void listenUnter51WieBisher() {
+        List<String> slots = Arrays.asList("{\"id\":\"a\",\"m\":0,\"n\":1}", "null", "{\"fluid\":\"water\",\"n\":0}");
+        List<String> neu = new ArrayList<>();
+        for (int k = 0; k < slots.size(); k++) neu.add(GtRezepteBereich.mitChance(slots.get(k), null, k));
+        assertEquals(Json.liste(slots), Json.liste(neu));
+        assertEquals("[]", Json.liste(Collections.<String>emptyList()));
     }
 }
