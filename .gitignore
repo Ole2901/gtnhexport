@@ -41,3 +41,4 @@ layout.json
 /libs/*.jar
 /runserver.log
 /selbsttest.out
+*.log
